@@ -311,3 +311,11 @@ h2 { -webkit-text-stroke: 0; color: #fff; text-shadow: 0 3px 0 rgba(8, 10, 40, .
 
 .ver { color: #fff; font-size: 13px; font-weight: 800; opacity: .75; text-shadow: 0 1px 4px rgba(8, 10, 40, .8); }
 .wcard.locked { filter: grayscale(.85); opacity: .6; } .wcard .n.lock { font-size: 1cqw; background: #7D84A8; }
+
+.fire.hot { --c: #FFC533; --d: #C98A00; color: var(--ink); animation: throb .35s ease-in-out infinite alternate; }
+@keyframes throb { to { transform: scale(1.06); } }
+.fire { touch-action: none; }
+.cheer { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(.2); opacity: 0; pointer-events: none; font-family: var(--display); font-size: 8cqw; color: var(--yellow); white-space: nowrap;
+  text-shadow: 0 .5cqw 0 #B85F00, 0 1cqw 0 #7A2E12, 0 2cqw 2cqw rgba(8, 10, 40, .6); }
+.cheer.go { animation: cheer 1.5s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+@keyframes cheer { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(-8deg); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.1) rotate(-4deg); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1) rotate(-4deg); } }

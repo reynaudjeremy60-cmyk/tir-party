@@ -1,8 +1,8 @@
 // Scène de combat : équipes de jouets, terrain destructible, physique des projectiles, tours de jeu, IA et jeu en ligne.
 /* global Phaser */
-import { W, H, WORLDS, weaponById, toyById } from './data.js?v=9';
-import * as Art from './art.js?v=9';
-import { sfx } from './sfx.js?v=9';
+import { W, H, WORLDS, weaponById, toyById } from './data.js?v=10';
+import * as Art from './art.js?v=10';
+import { sfx } from './sfx.js?v=10';
 
 const G = 900, DT = 1 / 120, GAP = 64, CHUNK = 1024;
 let VMAX = 1050;      // vitesse de tir maximale, plus grande sur les grandes cartes
@@ -43,6 +43,12 @@ class Terrain {
     x = Math.max(0, Math.min(this.w - 1, x | 0));
     for (let y = Math.max(0, from | 0); y < this.h; y++) if (this.mask[y * this.w + x]) return y;
     return this.h + 400;
+  }
+  colorAt(x, y) {
+    x = Math.max(0, Math.min(this.w - 1, x | 0)); y = Math.max(0, Math.min(this.h - 1, y | 0));
+    const ch = this.chunks.find(c => x >= c.x0 && x < c.x0 + c.cw);
+    const d = ch.ctx.getImageData(x - ch.x0, y, 1, 1).data;
+    return d[3] > 100 ? (d[0] << 16) | (d[1] << 8) | d[2] : 0;
   }
   carve(cx, cy, r) {
     for (const ch of this.chunks) {
@@ -222,6 +228,8 @@ export class BattleScene extends Phaser.Scene {
     this.fxStar = this.add.particles(0, 0, 'soft', { emitting: false, speed: { min: 40, max: 220 }, lifespan: { min: 300, max: 800 }, scale: { start: 0.5, end: 0 }, tint: [0x4F8DF5, 0xB06BE8, 0xFF8FC7, 0xFFFFFF], blendMode: 'ADD' }).setDepth(10);
     this.fxGas = this.add.particles(0, 0, 'soft', { emitting: false, speed: { min: 20, max: 150 }, lifespan: { min: 900, max: 1800 }, scale: { start: 0.7, end: 2.2 }, alpha: { start: 0.55, end: 0 }, tint: [0x7BE06A, 0xB6F08A, 0x4CA85A], gravityY: -40 }).setDepth(10);
     this.add.particles(0, 0, 'soft', { x: { min: 0, max: ww }, y: { min: 0, max: wh }, frequency: 260, lifespan: 7000, speedX: { min: -14, max: 14 }, speedY: { min: -10, max: 6 }, scale: { min: 0.08, max: 0.22 }, alpha: { start: 0, end: 0.35, ease: 'Sine.easeInOut' }, tint: 0xFFF1C8, blendMode: 'ADD' }).setDepth(1.5);
+    this.fxDebris = this.add.particles(0, 0, 'bit', { emitting: false, speed: { min: 180, max: 640 }, angle: { min: 205, max: 335 }, lifespan: { min: 700, max: 1300 }, rotate: { min: 0, max: 360 }, scale: { start: 1.5, end: 0.5 }, gravityY: 1100 }).setDepth(10);
+    this.fxFlame = this.add.particles(0, 0, 'soft', { emitting: false, speed: { min: 10, max: 60 }, lifespan: 420, scale: { start: 0.45, end: 0 }, tint: [0xFFC533, 0xFF8A3D, 0xEF4B3F], blendMode: 'ADD' }).setDepth(6);
     this.fxTrail = this.add.particles(0, 0, 'soft', { emitting: false, speed: 0, lifespan: 350, scale: { start: 0.28, end: 0 }, alpha: { start: 0.7, end: 0 }, tint: 0xFFF4D6 }).setDepth(6);
 
     this.projs = []; this.team = null; this.active = null; this.turnTeam = -1; this.state = 'place'; this.wind = 0; this.moveDir = 0; this.message = '';
@@ -229,7 +237,7 @@ export class BattleScene extends Phaser.Scene {
     this.dragging = false; this.timeLeft = this.turnTime; this.acc = 0; this.over = false; this.firstShot = true; this.target = null; this.fuel = 0;
     this.rand = cfg.seed != null ? mulberry(cfg.seed) : Math.random;
     this.net = cfg.net || null; this.turnCount = 0; this.fires = {}; this.results = {}; this.dives = {}; this.places = {}; this.aimClock = 0; this.awaiting = false;
-    this.placeI = 0; this.uacc = 0; this.crates = []; this.suddenAt = this.big ? 26 : 34; this.suddenTold = false;
+    this.placeI = 0; this.uacc = 0; this.crates = []; this.slow = 1; this.hitStop = 0; this.charging = false; this.charge = 0; this.turnKills = 0; this.turnHits = 0; this.turnSelf = 0; this.suddenAt = this.big ? 26 : 34; this.suddenTold = false;
     if (this.net) this.net.handler = (type, d) => this.onNet(type, d);
 
     this.input.on('pointerdown', p => this.onPointer(p, 'down'));
@@ -300,8 +308,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.turnCount % 3 === 0 && this.crates.length < 3) this.dropCrate();
     if (team.ai != null) { this.message = u.name + ' réfléchit…'; this.aiTurn(u); }
     else if (team.remote) this.message = 'Au tour de ' + team.name;
-    else this.message = this.firstShot ? (this.big ? 'Pose le doigt sur ton jouet et glisse pour viser. Glisse ailleurs pour déplacer la carte.' : 'Glisse ton doigt pour viser, puis appuie sur Tirer') : 'À toi de jouer avec ' + u.name;
-    this.free = false; this.turnDealt = team.dealt;
+    else this.message = this.firstShot ? (this.big ? 'Glisse depuis ton jouet pour viser, puis maintiens Tirer pour doser la force' : 'Glisse pour viser, puis maintiens Tirer pour doser la force') : 'À toi de jouer avec ' + u.name;
+    this.free = false; this.turnDealt = team.dealt; this.turnKills = 0; this.turnHits = 0; this.turnSelf = 0; this.charging = false;
     if (Math.random() < 0.4) this.say(u, 'turn');
     this.pushHud();
     if (team.remote && this.fires[this.turnCount]) this.remoteFire(this.fires[this.turnCount]);
@@ -440,7 +448,6 @@ export class BattleScene extends Phaser.Scene {
     if (a > 0) a = a > Math.PI / 2 ? Math.PI : 0;       // on ne vise pas sous l'horizon
     a = Phaser.Math.Clamp(a, -Math.PI + 0.03, -0.03);
     u.angle = a; u.facing = Math.cos(a) >= 0 ? 1 : -1;
-    u.power = Phaser.Math.Clamp(Math.hypot(p.x - c.x, p.y - c.y) / 330, 0.15, 1);
   }
   selectWeapon(id) {
     if (this.state !== 'aim' || !this.local(this.team)) return;
@@ -452,6 +459,17 @@ export class BattleScene extends Phaser.Scene {
     this.pushHud();
   }
   setMove(dir) { this.moveDir = dir; }
+  // On maintient « Tirer » : la jauge monte et redescend, on relâche pour tirer à cette force.
+  chargeStart() {
+    if (this.state !== 'aim' || !this.local(this.team) || this.active.air) return;
+    const w = weaponById(this.team.weapon);
+    if (w.target || w.melee || w.drop) return this.fire();
+    this.charging = true; this.charge = 0.12; this.chargeDir = 1; sfx.click();
+  }
+  chargeRelease() {
+    if (!this.charging) return;
+    this.charging = false; this.active.power = this.charge; this.fire();
+  }
 
   fire(fromNet) {
     if (this.state !== 'aim') return;
@@ -579,6 +597,7 @@ export class BattleScene extends Phaser.Scene {
   explode(p) {
     const w = p.w, x = p.x, y = p.y, big = w.radius > 50;
     const cr = w.carve != null ? w.carve : w.radius;
+    const debris = cr > 0 ? this.terrain.colorAt(x, y + Math.min(cr, 20)) : 0;
     if (cr > 0) this.terrain.carve(x, y, cr);
     const n = Math.round(Math.min(w.radius, 110) / 2.5);
     if (w.id === 'ballon' || w.id === 'pistolet') { this.fxWater.explode(w.id === 'pistolet' ? 8 : n + 20, x, y); sfx.splash(); }
@@ -592,7 +611,13 @@ export class BattleScene extends Phaser.Scene {
     const fr = Math.min(w.radius, 110);
     const flash = this.add.image(x, y, 'soft').setDepth(11).setScale(fr / 22).setBlendMode('ADD');
     this.tweens.add({ targets: flash, alpha: 0, scale: fr / 12, duration: 260, onComplete: () => flash.destroy() });
-    this.cameras.main.shake(big ? 260 : 160, big ? 0.012 : 0.007);
+    this.cameras.main.shake(big ? 380 : 200, big ? 0.02 : 0.01);
+    if (big) this.cameras.main.flash(140, 255, 244, 214);
+    for (const [delay, col] of [[0, 0xFFF4D6], [90, 0xFFC533]]) {       // ondes de choc
+      const ring = this.add.circle(x, y, 10).setStrokeStyle(8, col, 0.9).setDepth(11);
+      this.tweens.add({ targets: ring, radius: fr * 2.1, alpha: 0, delay, duration: 420, ease: 'Cubic.easeOut', onUpdate: () => ring.setStrokeStyle(Math.max(1, 8 * ring.alpha), col, ring.alpha), onComplete: () => ring.destroy() });
+    }
+    if (cr > 0 && debris) { this.fxDebris.setParticleTint(debris); this.fxDebris.explode(Math.round(8 + cr / 5), x, y); }
     this.focus = { x, y, until: this.time.now + 900 };
     const shooter = this.units[p.owner];
     for (const u of this.units) {
@@ -602,8 +627,16 @@ export class BattleScene extends Phaser.Scene {
       const direct = p.direct === u.idx && !w.small;
       if (direct) { dmg = Math.round(dmg * 1.25); this.popText(u.x, u.drawY - u.top - 62, 'Coup direct !', '#FFFFFF', 26); }
       if (w.poison) { u.poison = w.poison; u.body.setTint(0x9BE88A); }
+      const wasAlive = u.hp > 0;
       u.hp = Math.max(0, u.hp - dmg);
       const foe = u.team !== shooter.team;
+      if (foe) this.turnHits += dmg; else this.turnSelf += dmg;
+      if (direct || dmg >= 35) this.hitStop = 0.07;
+      if (wasAlive && u.hp <= 0) {       // ralenti sur le K.O.
+        this.turnKills += foe ? 1 : 0; this.slow = 0.25;
+        this.tweens.add({ targets: this, slow: 1, delay: 500, duration: 500 });
+        this.popText(u.x, u.drawY - u.top - 70, 'K.O. !', '#EF4B3F', 60);
+      }
       if (foe) shooter.team.dealt += dmg;
       this.popText(u.x, u.drawY - u.top - 24, '-' + dmg, foe ? '#FFC533' : '#FF8FC7');
       let ix = u.x - x, iy = (u.y - u.cy) - y; const d = Math.hypot(ix, iy) || 1;
@@ -624,8 +657,9 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: tx, alpha: 0, y: tx.y - 18, delay: 1000, duration: 300, onComplete: () => { tx.destroy(); u.talking = false; } });
   }
   popText(x, y, str, color, size = 38) {
-    const tx = this.add.text(x, y, str, { fontFamily: '"Titan One", sans-serif', fontSize: size + 'px', color, stroke: Art.INK, strokeThickness: 7 }).setOrigin(0.5).setDepth(12);
-    this.tweens.add({ targets: tx, y: y - 60, alpha: { from: 1, to: 0 }, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => tx.destroy() });
+    const tx = this.add.text(x, y, str, { fontFamily: '"Titan One", sans-serif', fontSize: size + 'px', color, stroke: Art.INK, strokeThickness: 8 }).setOrigin(0.5).setDepth(12).setScale(0.2);
+    this.tweens.add({ targets: tx, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: tx, y: y - 70, alpha: 0, delay: 650, duration: 600, ease: 'Cubic.easeIn', onComplete: () => tx.destroy() });
   }
 
   resolve() {
@@ -646,6 +680,8 @@ export class BattleScene extends Phaser.Scene {
     } else if (this.net) this.net.send('result', { n, units: this.units.map(k => ({ x: k.x, y: k.y, hp: k.hp })) });
     for (const u of this.units) if (u.alive && u.poison > 0 && u.hp > 0) { u.hp = Math.max(0, u.hp - 7); u.poison--; this.popText(u.x, u.y - u.top - 24, '-7', '#9BE88A', 30); if (!u.poison) u.body.clearTint(); }
     if (this.active && this.active.alive && this.local(team) && team.dealt === this.turnDealt && Math.random() < 0.6) this.say(this.active, 'miss');
+    const cheer = this.turnKills >= 3 ? 'Carnage !' : this.turnKills === 2 ? 'Doublé !' : this.turnHits >= 70 ? 'Énorme !' : this.turnHits >= 40 ? 'Joli tir !' : this.turnSelf > 0 && !this.turnHits ? 'Oups…' : '';
+    if (cheer && this.cfg.onCheer) this.cfg.onCheer(cheer);
     // mort subite : passé un certain nombre de tours, tout le monde perd des points de vie
     if (this.turnCount >= this.suddenAt) {
       for (const u of this.units) if (u.alive && u.hp > 0) { u.hp = Math.max(0, u.hp - 8); }
@@ -656,6 +692,7 @@ export class BattleScene extends Phaser.Scene {
       u.alive = false;
       if (!u.out) { this.fxBits.explode(40, u.x, u.drawY - 20); this.fxFire.explode(30, u.x, u.drawY - 20); sfx.boom(true); } else sfx.lose();
       u.ring.setVisible(false); u.label.setVisible(false); u.gun.setVisible(false); u.mount.setVisible(false);
+      if (!u.out) { const gh = this.add.image(u.x, u.drawY - u.cy, 'toy-' + u.toy).setScale(0.5 * u.k).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.7).setDepth(11); this.tweens.add({ targets: gh, y: gh.y - 220, alpha: 0, scale: 0.3 * u.k, duration: 1300, ease: 'Sine.easeOut', onComplete: () => gh.destroy() }); this.fxStar.explode(30, u.x, u.drawY - u.cy); }
       if (this.active && this.active !== u && this.active.alive && this.active.team !== u.team) this.say(this.active, 'kill');
       this.tweens.add({ targets: u.body, alpha: 0, angle: '+=140', y: '-=60', duration: 700 });
     }
@@ -670,7 +707,16 @@ export class BattleScene extends Phaser.Scene {
 
   /* --- Boucle --- */
   update(time, delta) {
-    const dt = Math.min(delta, 50) / 1000;
+    if (this.hitStop > 0) { this.hitStop -= delta / 1000; this.updateCamera(); return; }      // micro-arrêt sur les gros coups
+    const dt = Math.min(delta, 50) / 1000 * this.slow;
+    if (this.charging) {
+      if (this.state !== 'aim') this.charging = false;
+      else {
+        this.charge += this.chargeDir * dt / 1.25;
+        if (this.charge >= 1) { this.charge = 1; this.chargeDir = -1; } else if (this.charge <= 0.12) { this.charge = 0.12; this.chargeDir = 1; }
+        this.active.power = this.charge;
+      }
+    }
     if (this.state === 'aim' && this.local(this.team)) {
       const u = this.active;
       if (this.net) { this.aimClock += dt; if (this.aimClock > 0.1) { this.aimClock = 0; this.net.send('aim', this.aimData(u)); } }
@@ -688,7 +734,7 @@ export class BattleScene extends Phaser.Scene {
         u.vx = Phaser.Math.Clamp(u.vx + this.moveDir * 520 * dt, -300, 300);      // un peu de contrôle en l'air
       }
       this.timeLeft -= dt;
-      if (this.timeLeft <= 0 && !u.air) { const tw = weaponById(this.team.weapon); if ((tw.target && !this.target) || tw.melee) this.team.weapon = 'bille'; this.fire(); }
+      if (this.timeLeft <= 0 && !u.air) { this.charging = false; const tw = weaponById(this.team.weapon); if ((tw.target && !this.target) || tw.melee) this.team.weapon = 'bille'; this.fire(); }
     }
     if (this.state === 'flying') {
       this.acc += dt;
@@ -718,7 +764,7 @@ export class BattleScene extends Phaser.Scene {
       for (const p of this.projs) {
         p.sprite.setPosition(p.x, p.y);
         if (['bille', 'petard', 'lego', 'confettis', 'ressort', 'de', 'bowling', 'etincelle', 'aimant', 'puante', 'dico'].includes(p.w.id)) p.sprite.rotation += p.w.id === 'dico' ? 0.04 : 0.2; else if (p.w.id === 'reveil') p.sprite.rotation = Math.sin(p.t * 40) * 0.12; else if (!p.rest) p.sprite.rotation = Math.atan2(p.vy, p.vx);
-        if (!p.w.drop) this.fxTrail.emitParticleAt(p.x, p.y, 1);
+        if (p.w.id === 'fusee' || p.w.id === 'feu' || p.w.id === 'petard' || p.w.id === 'etincelle') this.fxFlame.emitParticleAt(p.x, p.y, 2); else if (!p.w.drop) this.fxTrail.emitParticleAt(p.x, p.y, 1);
       }
       if (!this.projs.length && !this.burst && !this.units.some(k => k.alive && k.placed && k.air)) this.resolve();
     }
@@ -805,7 +851,15 @@ export class BattleScene extends Phaser.Scene {
     const m = this.muzzle(u);
     this.held.setVisible(true).setTexture('p-' + w.id).setScale(0.24).setPosition(m.x + Math.cos(u.angle) * 6, m.y + Math.sin(u.angle) * 6).setRotation(['bille', 'lego', 'confettis', 'ressort'].includes(w.id) ? 0 : u.angle);
     if (!this.local(this.team)) return;
-    if (this.big && this.view === 'follow' && !this.dragging) {      // cercle : pose le doigt ici pour viser
+    if (this.charging) {
+      const k = (this.charge - 0.12) / 0.88, bw = 150, bx = u.x - bw / 2, by = u.drawY - u.top - 84;
+      const col = k < 0.5 ? 0x35C2A1 : k < 0.8 ? 0xFFC533 : 0xEF4B3F;
+      g.fillStyle(0x171C3A, 0.95).fillRoundedRect(bx - 5, by - 5, bw + 10, 30, 12);
+      g.fillStyle(0x343B6B, 1).fillRoundedRect(bx, by, bw, 20, 8);
+      g.fillStyle(col, 1).fillRoundedRect(bx, by, Math.max(14, bw * k), 20, 8);
+      g.fillStyle(0xffffff, 0.35).fillRoundedRect(bx + 3, by + 3, Math.max(8, bw * k - 6), 6, 3);
+    }
+    if (this.big && this.view === 'follow' && !this.dragging && !this.charging) {      // cercle : pose le doigt ici pour viser
       const c = this.mid(u), rr = 120 / this.cameras.main.zoom, pulse = 0.25 + 0.12 * Math.sin(this.time.now / 300);
       g.lineStyle(5, 0xFFF4D6, pulse).strokeCircle(c.x, c.y, rr); g.fillStyle(0xFFF4D6, pulse * 0.18).fillCircle(c.x, c.y, rr);
     }
@@ -826,7 +880,7 @@ export class BattleScene extends Phaser.Scene {
       wind: this.wind, message: this.message, timeLeft: Math.max(0, Math.ceil(this.timeLeft)),
       human: this.state === 'aim' && this.local(team), unit: u ? u.name : '',
       teams: this.teams.map(t => ({ name: t.name, color: t.color, hp: t.units.reduce((s, k) => s + (k.alive ? k.hp : 0), 0), maxHp: t.units.reduce((s, k) => s + k.maxHp, 0), alive: this.alive(t).length, count: t.units.length })),
-      weapon: team ? team.weapon : null, weapons: team ? team.weapons : [], fuel: team ? this.fuel / team.fuelMax : 0, big: this.big, view: this.view
+      weapon: team ? team.weapon : null, weapons: team ? team.weapons : [], fuel: team ? this.fuel / team.fuelMax : 0, big: this.big, view: this.view, charging: this.charging, charge: this.charge
     });
   }
 }

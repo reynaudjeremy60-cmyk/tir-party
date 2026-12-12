@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=9';
-import { BattleScene } from './battle.js?v=9';
-import { toyUrl, projUrl } from './art.js?v=9';
-import { sfx } from './sfx.js?v=9';
-import { joinRoom, newCode } from './net.js?v=9';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=10';
+import { BattleScene } from './battle.js?v=10';
+import { toyUrl, projUrl } from './art.js?v=10';
+import { sfx } from './sfx.js?v=10';
+import { joinRoom, newCode } from './net.js?v=10';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -171,7 +171,7 @@ function launch(m) {
   if (matchMedia('(pointer: coarse)').matches && root.requestFullscreen && !document.fullscreenElement) {
     root.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
   }
-  const cfg = { world: m.world, teams: m.teams, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net, allWeapons: ALL };
+  const cfg = { world: m.world, teams: m.teams, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net, allWeapons: ALL, onCheer: showCheer };
   const begin = () => {
     if (!game) {
       game = new Phaser.Game({
@@ -216,6 +216,7 @@ function updateHud(s) {
   $('#controls').classList.toggle('off', !s.human);
   if (!s.human) $('#picker').hidden = true;
   $('#fuel-fill').style.width = (s.fuel * 100) + '%';
+  $('#btn-fire').textContent = s.charging ? 'Relâche !' : 'Tirer'; $('#btn-fire').classList.toggle('hot', !!s.charging);
   $('#btn-map').hidden = !s.big || s.state === 'place'; $('#btn-map').textContent = s.view === 'map' ? 'Zoom' : 'Carte';
   const sig = s.turn + '|' + s.weapon + '|' + s.weapons.map(w => w.id + w.ammo).join(',');
   if (sig !== lastWeapons && s.weapon) {
@@ -239,12 +240,19 @@ function renderPicker() {
 }
 $('#wp-btn').onclick = () => { sfx.click(); renderPicker(); $('#picker').hidden = false; };
 $('#picker').onclick = e => { if (e.target.id === 'picker') $('#picker').hidden = true; };
+function showCheer(text) {
+  const c = $('#cheer'); c.textContent = text; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go');
+}
 function hold(btn, dir) {
   const on = e => { e.preventDefault(); if (scene) scene().setMove(dir); }, off = () => { if (scene) scene().setMove(0); };
   btn.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, off));
 }
 hold($('#mv-l'), -1); hold($('#mv-r'), 1);
-$('#btn-fire').onclick = () => scene().fire();
+{
+  const fb = $('#btn-fire');
+  fb.addEventListener('pointerdown', e => { e.preventDefault(); scene().chargeStart(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => fb.addEventListener(ev, () => scene() && scene().chargeRelease()));
+}
 $('#jump').onclick = () => scene().jump();
 $('#btn-map').onclick = () => scene().toggleView();
 $('#btn-pause').onclick = () => { sfx.click(); if (match.kind !== 'online') game.scene.pause('battle'); $('#resume').textContent = match.kind === 'online' ? 'Continuer' : 'Reprendre'; $('#pause').hidden = false; };

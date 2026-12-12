@@ -57,8 +57,29 @@ export const COLORS = ['#35C2A1', '#FFC533', '#EF4B3F', '#4F8DF5', '#B06BE8', '#
 
 export const WORLDS = {
   chambre: { id: 'chambre', name: 'La chambre', tagline: 'Grande carte : du bureau jusqu’au lit, avec du vide entre les meubles.', windMax: 0.7, w: 3600, h: 1200, vmax: 1500, bgScale: 2 },
+  plage: { id: 'plage', name: 'La plage', tagline: 'Château de sable, bouée et ponton : attention à l’eau.', story: 'Les pirates ont pris le château de sable.', windMax: 1, w: 3600, h: 1200, vmax: 1500,
+    stages: [
+      { name: 'Les Baigneurs', par: 9, ai: 1, hp: 90, toys: ['canard', 'lapin', 'cochon'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Moussaillons', par: 10, ai: 1, hp: 100, toys: ['pirate', 'sirene', 'canard'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Plongeurs', par: 10, ai: 2, hp: 100, toys: ['astronaute', 'robot', 'heros'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Capitaine Barbe-Bleue', par: 12, ai: 2, hp: 80, toys: ['pirate', 'sirene', 'ninja'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'], boss: true, bossHp: 180 }
+    ] },
+  bac: { id: 'bac', name: 'Le bac à sable', tagline: 'Camion-benne, tour de seaux et toboggan.', story: 'Qui sera le roi du bac à sable ?', windMax: 0.6, w: 3600, h: 1200, vmax: 1500,
+    stages: [
+      { name: 'Les Bâtisseurs', par: 9, ai: 1, hp: 90, toys: ['briques', 'robotbriques', 'soldatvert'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Camionneurs', par: 10, ai: 1, hp: 100, toys: ['char', 'commando', 'robot'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Farceurs', par: 11, ai: 2, hp: 80, toys: ['lapin', 'canard', 'poule', 'cochon'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Roi du Sable', par: 12, ai: 2, hp: 80, toys: ['trex', 'triceratops', 'stegosaure'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'], boss: true, bossHp: 190 }
+    ] },
+  jardin: { id: 'jardin', name: 'Le jardin', tagline: 'Nain de jardin, champignons et mare à traverser.', story: 'Un dragon s’est installé au fond du jardin.', windMax: 0.8, w: 3600, h: 1200, vmax: 1500,
+    stages: [
+      { name: 'Les Fermiers', par: 10, ai: 1, hp: 100, toys: ['vache', 'cheval', 'mouton'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Chevaliers', par: 10, ai: 2, hp: 100, toys: ['chevalier', 'princesse', 'licorne'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Géants', par: 11, ai: 2, hp: 100, toys: ['diplodocus', 'trex', 'triceratops'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Dragon du Jardin', par: 13, ai: 2, hp: 90, toys: ['dragon', 'chevalier', 'combattant'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'], boss: true, bossHp: 200 }
+    ] },
   bureau: {
-    id: 'bureau', name: 'Le bureau', tagline: 'Petite arène : livres, gomme et trousse.', windMax: 0.6, map: 'chambre', story: 'Les jouets du bureau défendent leur territoire.',
+    id: 'bureau', name: 'Le bureau', chapter: 'La chambre, côté bureau', tagline: 'Petite arène : livres, gomme et trousse.', windMax: 0.6, map: 'chambre', story: 'Les jouets du bureau défendent leur territoire.',
     stages: [
       { name: 'Les Plastocs', par: 6, ai: 0, hp: 60, toys: ['soldatvert', 'commando'], weapons: ['bille', 'flechette'] },
       { name: 'La Ferme', par: 8, ai: 0, hp: 70, toys: ['vache', 'cochon', 'mouton'], weapons: ['bille', 'flechette', 'ballon'] },
@@ -67,7 +88,7 @@ export const WORLDS = {
     ]
   },
   lit: {
-    id: 'lit', name: 'Le lit', tagline: 'Petite arène : collines de couette et courant d’air.', windMax: 1, map: 'chambre', story: 'Le clan du lit t’attend de l’autre côté de la chambre.',
+    id: 'lit', name: 'Le lit', chapter: 'La chambre, côté lit', tagline: 'Petite arène : collines de couette et courant d’air.', windMax: 1, map: 'chambre', story: 'Le clan du lit t’attend de l’autre côté de la chambre.',
     stages: [
       { name: 'Les Poupées', par: 9, ai: 1, hp: 90, toys: ['poupee', 'rockeuse', 'princesse'], weapons: ['bille', 'teleport', 'ballon', 'fusee', 'marteau', 'seche'] },
       { name: 'Les Ombres', par: 10, ai: 1, hp: 100, toys: ['ninja', 'pirate', 'robot'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'de', 'marteau', 'bowling'] },
@@ -94,8 +115,8 @@ export function playerStats() {
   return { hp: 100 + 12 * save.up.armor, dmgMul: 1 + 0.06 * save.up.power, fuel: 1 + 0.25 * save.up.fuel };
 }
 export function worldUnlocked(id) {
-  if (id === 'bureau') return true;
-  return !!save.stars['bureau-3'];
+  const i = WORLD_ORDER.indexOf(id);
+  return i <= 0 || !!save.stars[WORLD_ORDER[i - 1] + '-3'];
 }
 export function stageUnlocked(world, i) {
   if (!worldUnlocked(world)) return false;

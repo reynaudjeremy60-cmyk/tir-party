@@ -329,3 +329,6 @@ h2 { -webkit-text-stroke: 0; color: #fff; text-shadow: 0 3px 0 rgba(8, 10, 40, .
 #ios-tip { position: fixed; z-index: 50; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: min(620px, 94vw); background: var(--cream); border-radius: 18px; padding: 10px 16px; box-shadow: 0 6px 0 #C9B98A, 0 14px 24px rgba(8, 10, 40, .5); }
 #ios-tip p { margin: 0; font-size: 15px; line-height: 1.25; } #ios-tip b { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; }
 html, body { background: #171C3A; }
+
+.pick-row .pick { flex: 1 1 150px; padding: 8px 12px; font-size: 13px; } .pick-row .pick b { font-size: 18px; }
+.pick { background-size: cover; background-position: center; }

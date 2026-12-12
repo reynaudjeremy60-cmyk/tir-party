@@ -1,8 +1,8 @@
 // Scène de combat : équipes de jouets, terrain destructible, physique des projectiles, tours de jeu, IA et jeu en ligne.
 /* global Phaser */
-import { W, H, WORLDS, weaponById, toyById } from './data.js?v=12';
-import * as Art from './art.js?v=12';
-import { sfx } from './sfx.js?v=12';
+import { W, H, WORLDS, weaponById, toyById } from './data.js?v=13';
+import * as Art from './art.js?v=13';
+import { sfx } from './sfx.js?v=13';
 
 const G = 900, DT = 1 / 120, GAP = 64, CHUNK = 1024;
 let VMAX = 1050;      // vitesse de tir maximale, plus grande sur les grandes cartes
@@ -380,7 +380,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.turnCount % 3 === 0 && this.crates.length < 3) this.dropCrate();
     if (team.ai != null) { this.message = u.name + ' réfléchit…'; this.aiTurn(u); }
     else if (team.remote) this.message = 'Au tour de ' + team.name;
-    else this.message = this.firstShot ? (this.big ? 'Glisse depuis ton jouet pour viser, puis maintiens Tirer pour doser la force' : 'Glisse pour viser, puis maintiens Tirer pour doser la force') : 'À toi de jouer avec ' + u.name;
+    else this.message = this.firstShot ? 'Pose le doigt sur ton jouet, tire vers l’arrière comme un lance-pierre, puis relâche' : 'À toi de jouer avec ' + u.name;
     this.free = false; this.turnDealt = team.dealt; this.turnKills = 0; this.turnHits = 0; this.turnSelf = 0; this.charging = false;
     if (Math.random() < 0.4) this.say(u, 'turn');
     this.pushHud();
@@ -536,8 +536,8 @@ export class BattleScene extends Phaser.Scene {
     const mine = this.local(this.team), u = this.active, cam = this.cameras.main, w = weaponById(this.team.weapon);
     if (kind === 'down') {
       const c = this.mid(u), sx = (c.x - cam.worldView.x) * cam.zoom, sy = (c.y - cam.worldView.y) * cam.zoom;
-      const near = Math.hypot(ptr.x - sx, ptr.y - sy) < 120;
-      this.pd = { x: ptr.x, y: ptr.y, cx: this.camPos.x, cy: this.camPos.y, moved: false, mode: !mine ? 'pan' : w.target ? 'tap' : (!this.big || near || this.view === 'map') ? 'aim' : 'pan' };
+      const near = Math.hypot(ptr.x - sx, ptr.y - sy) < 150;
+      this.pd = { x: ptr.x, y: ptr.y, ox: ptr.x, oy: ptr.y, cx: this.camPos.x, cy: this.camPos.y, moved: false, mode: !mine ? 'pan' : w.target ? 'tap' : (!this.big || near || this.view === 'map') ? 'aim' : 'pan' };
       this.dragging = this.pd.mode === 'aim';
     }
     const pd = this.pd;
@@ -545,7 +545,10 @@ export class BattleScene extends Phaser.Scene {
     if (Math.hypot(ptr.x - pd.x, ptr.y - pd.y) > 12) pd.moved = true;
     if (kind === 'up') {
       if (pd.mode === 'tap' && !pd.moved) { this.target = { x: Phaser.Math.Clamp(p.x, 30, this.ww - 30), y: Phaser.Math.Clamp(p.y, 20, this.wh - 40) }; u.facing = p.x >= u.x ? 1 : -1; }
-      this.dragging = false; this.pd = null; return;
+      const shoot = pd.mode === 'aim' && this.pull && this.pull.d >= 34 && !u.air;
+      this.dragging = false; this.pd = null; this.pull = null;
+      if (shoot) this.fire();          // lance-pierre : on relâche, ça part
+      return;
     }
     if (!ptr.isDown) return;
     if (pd.mode !== 'aim') {
@@ -553,11 +556,16 @@ export class BattleScene extends Phaser.Scene {
       if (pd.moved && this.big && this.view === 'follow') { this.free = true; this.camPos.x = pd.cx - (ptr.x - pd.x) / cam.zoom; this.camPos.y = pd.cy - (ptr.y - pd.y) / cam.zoom; }
       return;
     }
-    const c = this.mid(u);
-    let a = Math.atan2(p.y - c.y, p.x - c.x);
-    if (a > 0) a = a > Math.PI / 2 ? Math.PI : 0;       // on ne vise pas sous l'horizon
+    // Lance-pierre : on tire le doigt vers l'arrière ; plus on tire loin, plus le tir est fort.
+    const dx = pd.ox - ptr.x, dy = pd.oy - ptr.y, d = Math.hypot(dx, dy);
+    const c0 = this.mid(u); this.pull = { x: c0.x - dx / cam.zoom, y: c0.y - dy / cam.zoom, d };
+    if (d < 34) return;                // trop court : relâcher ici annule le tir
+    if (w.melee || w.drop) { u.facing = dx >= 0 ? 1 : -1; return; }
+    let a = Math.atan2(dy, dx);
+    if (a > 0) a = a > Math.PI / 2 ? Math.PI : 0;       // on ne tire pas vers le bas
     a = Phaser.Math.Clamp(a, -Math.PI + 0.03, -0.03);
     u.angle = a; u.facing = Math.cos(a) >= 0 ? 1 : -1;
+    u.power = Phaser.Math.Clamp((d - 34) / 210, 0.12, 1);
   }
   selectWeapon(id) {
     if (this.state !== 'aim' || !this.local(this.team)) return;
@@ -569,17 +577,8 @@ export class BattleScene extends Phaser.Scene {
     this.pushHud();
   }
   setMove(dir) { this.moveDir = dir; }
-  // On maintient « Tirer » : la jauge monte et redescend, on relâche pour tirer à cette force.
-  chargeStart() {
-    if (this.state !== 'aim' || !this.local(this.team) || this.active.air) return;
-    const w = weaponById(this.team.weapon);
-    if (w.target || w.melee || w.drop) return this.fire();
-    this.charging = true; this.charge = 0.12; this.chargeDir = 1; sfx.click();
-  }
-  chargeRelease() {
-    if (!this.charging) return;
-    this.charging = false; this.active.power = this.charge; this.fire();
-  }
+  chargeStart() { if (this.state === 'aim' && this.local(this.team) && !this.active.air) this.fire(); }
+  chargeRelease() {}
 
   fire(fromNet) {
     if (this.state !== 'aim') return;
@@ -995,24 +994,33 @@ export class BattleScene extends Phaser.Scene {
     const m = this.muzzle(u);
     this.held.setVisible(true).setTexture('p-' + w.id).setScale(0.24).setPosition(m.x + Math.cos(u.angle) * 6, m.y + Math.sin(u.angle) * 6).setRotation(['bille', 'lego', 'confettis', 'ressort'].includes(w.id) ? 0 : u.angle);
     if (!this.local(this.team)) return;
-    if (this.charging) {
-      const k = (this.charge - 0.12) / 0.88, bw = 150, bx = u.x - bw / 2, by = u.drawY - u.top - 84;
+    const pulling = this.dragging && this.pull && this.pull.d >= 34;
+    if (this.dragging && this.pull) {
+      // élastique entre le jouet et le doigt
+      const c = this.mid(u), col = pulling ? 0xFFF4D6 : 0x8A90B3;
+      g.lineStyle(9, 0x171C3A, 0.85).lineBetween(c.x, c.y, this.pull.x, this.pull.y);
+      g.lineStyle(5, col, 1).lineBetween(c.x, c.y, this.pull.x, this.pull.y);
+      g.fillStyle(0x171C3A, 0.85).fillCircle(this.pull.x, this.pull.y, 17); g.fillStyle(col, 1).fillCircle(this.pull.x, this.pull.y, 12);
+    }
+    if (pulling) {
+      const k = (u.power - 0.12) / 0.88, bw = 150, bx = u.x - bw / 2, by = u.drawY - u.top - 84;
       const col = k < 0.5 ? 0x35C2A1 : k < 0.8 ? 0xFFC533 : 0xEF4B3F;
       g.fillStyle(0x171C3A, 0.95).fillRoundedRect(bx - 5, by - 5, bw + 10, 30, 12);
       g.fillStyle(0x343B6B, 1).fillRoundedRect(bx, by, bw, 20, 8);
       g.fillStyle(col, 1).fillRoundedRect(bx, by, Math.max(14, bw * k), 20, 8);
       g.fillStyle(0xffffff, 0.35).fillRoundedRect(bx + 3, by + 3, Math.max(8, bw * k - 6), 6, 3);
     }
-    if (this.big && this.view === 'follow' && !this.dragging && !this.charging) {      // cercle : pose le doigt ici pour viser
-      const c = this.mid(u), rr = 120 / this.cameras.main.zoom, pulse = 0.25 + 0.12 * Math.sin(this.time.now / 300);
+    if (this.big && this.view === 'follow' && !this.dragging) {      // cercle : pose le doigt ici pour viser
+      const c = this.mid(u), rr = 150 / this.cameras.main.zoom, pulse = 0.25 + 0.12 * Math.sin(this.time.now / 300);
       g.lineStyle(5, 0xFFF4D6, pulse).strokeCircle(c.x, c.y, rr); g.fillStyle(0xFFF4D6, pulse * 0.18).fillCircle(c.x, c.y, rr);
     }
     // trajectoire en pointillés (début du tir seulement, pour garder du défi)
     const p = newProj(w, m.x, m.y, u.angle, u.power, u.idx), env = this.env();
-    for (let i = 1; i <= 96; i++) {
+    const steps = pulling ? 230 : 96;
+    for (let i = 1; i <= steps; i++) {
       const ev = stepProj(p, env);
       if (ev && ev !== 'bounce') break;
-      if (i % 8 === 0) { const a = 1 - i / 110; g.fillStyle(0x171C3A, a).fillCircle(p.x, p.y, 7); g.fillStyle(0xFFF4D6, a).fillCircle(p.x, p.y, 4.5); }
+      if (i % 8 === 0) { const a = 1 - i / (steps + 14); g.fillStyle(0x171C3A, a).fillCircle(p.x, p.y, 7); g.fillStyle(0xFFF4D6, a).fillCircle(p.x, p.y, 4.5); }
     }
   }
 

@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=12';
-import { BattleScene } from './battle.js?v=12';
-import { toyUrl, projUrl } from './art.js?v=12';
-import { sfx } from './sfx.js?v=12';
-import { joinRoom, newCode } from './net.js?v=12';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=13';
+import { BattleScene } from './battle.js?v=13';
+import { toyUrl, projUrl } from './art.js?v=13';
+import { sfx } from './sfx.js?v=13';
+import { joinRoom, newCode } from './net.js?v=13';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -50,7 +50,7 @@ function renderCampaign() {
   const box = $('#campaign-worlds'); box.innerHTML = '';
   WORLD_ORDER.forEach(id => {
     const w = WORLDS[id], open = worldUnlocked(id);
-    const card = el('div', 'world' + (open ? '' : ' locked'), '<h3>' + w.name + '</h3><p>' + (open ? w.story : 'Bats le chef du bureau pour ouvrir ce chapitre.') + '</p>');
+    const card = el('div', 'world' + (open ? '' : ' locked'), '<h3>' + (w.chapter || w.name) + '</h3><p>' + (open ? w.story : 'Bats le chef du chapitre précédent pour ouvrir celui-ci.') + '</p>');
     const grid = el('div', 'stages');
     w.stages.forEach((st, i) => {
       const b = el('button', 'stage-btn' + (st.boss ? ' boss' : ''), '<b>' + st.name + '</b><small>' + (st.boss ? 'Chef · ' : '') + AI_NAMES[st.ai] + ' · ' + st.toys.length + ' jouets · ' + st.par + ' tours</small><br>' + starRow(save.stars[id + '-' + i] || 0));
@@ -307,7 +307,7 @@ function endMatch(r) {
       save.stars[key] = Math.max(save.stars[key] || 0, stars);
       const stages = WORLDS[m.chapter].stages;
       if (m.stage + 1 < stages.length) { next = 'Niveau suivant'; nextFn = () => startCampaign(m.chapter, m.stage + 1); }
-      else { const wi = WORLD_ORDER.indexOf(m.chapter); if (wi + 1 < WORLD_ORDER.length) { next = 'Monde suivant'; nextFn = () => startCampaign(WORLD_ORDER[wi + 1], 0); text += ' Un nouveau monde s’ouvre.'; } }
+      else { const wi = WORLD_ORDER.indexOf(m.chapter); if (wi + 1 < WORLD_ORDER.length) { next = 'Monde suivant'; nextFn = () => startCampaign(WORLD_ORDER[wi + 1], 0); text += ' Un nouveau chapitre s’ouvre.'; } }
     }
     // une arme à gagner : toujours en campagne, de temps en temps en partie rapide
     const locked = WEAPONS.filter(w => !save.owned.includes(w.id)).sort((a, b) => a.price - b.price);

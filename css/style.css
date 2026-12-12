@@ -298,3 +298,5 @@ h2 { -webkit-text-stroke: 0; color: #fff; text-shadow: 0 3px 0 rgba(8, 10, 40, .
 .hud-btn.jump { font-size: 1.7cqw; --c: #6FE3C8; --d: #1C8C73; }
 .slots { flex-wrap: nowrap; } .slots button:nth-child(4) { opacity: .8; }
 .screen { gap: 10px; }
+
+.hud-top { flex-wrap: wrap; } .hud-btn.mapbtn { position: absolute; right: 0; top: 6.4cqw; width: auto; padding: 0 1.4cqw; height: 4.4cqw; font-size: 1.8cqw; --c: #6FA5FF; --d: #2F62C4; }

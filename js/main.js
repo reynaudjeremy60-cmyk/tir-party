@@ -1,6 +1,6 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js';
 import { BattleScene } from './battle.js';
 import { toyUrl, projUrl } from './art.js';
 import { sfx } from './sfx.js';
@@ -50,7 +50,7 @@ function renderCampaign() {
   const box = $('#campaign-worlds'); box.innerHTML = '';
   WORLD_ORDER.forEach(id => {
     const w = WORLDS[id], open = worldUnlocked(id);
-    const card = el('div', 'world' + (open ? '' : ' locked'), '<h3>' + w.name + '</h3><p>' + (open ? w.tagline : 'Bats le chef du bureau pour ouvrir ce monde.') + '</p>');
+    const card = el('div', 'world' + (open ? '' : ' locked'), '<h3>' + w.name + '</h3><p>' + (open ? w.story : 'Bats le chef du bureau pour ouvrir ce chapitre.') + '</p>');
     const grid = el('div', 'stages');
     w.stages.forEach((st, i) => {
       const b = el('button', 'stage-btn' + (st.boss ? ' boss' : ''), '<b>' + st.name + '</b><small>' + (st.boss ? 'Chef · ' : '') + AI_NAMES[st.ai] + ' · ' + st.toys.length + ' jouets</small><br>' + starRow(save.stars[id + '-' + i] || 0));
@@ -63,14 +63,12 @@ function renderCampaign() {
 }
 
 /* ---------- Partie rapide et duel ---------- */
-const quick = { world: 'bureau', level: 0 }, duel = { world: 'bureau' }, online = { world: 'bureau' };
+const quick = { world: 'chambre', level: 0 }, duel = { world: 'chambre' }, online = { world: 'chambre' };
 function renderPicks(sel, state) {
   const box = $(sel); box.innerHTML = '';
-  if (state === quick && !worldUnlocked(state.world)) state.world = 'bureau';
-  WORLD_ORDER.forEach(id => {
-    const w = WORLDS[id], open = worldUnlocked(id) || state !== quick;
-    const b = el('button', 'pick' + (state.world === id ? ' on' : ''), '<b>' + w.name + '</b>' + (open ? w.tagline : 'À débloquer dans la campagne.'));
-    b.disabled = !open;
+  MAP_ORDER.forEach(id => {
+    const w = WORLDS[id];
+    const b = el('button', 'pick' + (state.world === id ? ' on' : ''), '<b>' + w.name + '</b>' + w.tagline);
     b.onclick = () => { state.world = id; sfx.click(); renderPicks(sel, state); };
     box.appendChild(b);
   });
@@ -152,10 +150,10 @@ const randomToys = (n, avoid = []) => shuffle(TOYS.map(t => t.id).filter(id => !
 function startCampaign(world, i) {
   const st = WORLDS[world].stages[i];
   const toys = st.toys.map((id, k) => (st.boss && k === 0 ? { id, hp: st.bossHp, scale: 1.4, name: st.name } : { id, hp: st.hp }));
-  launch({ kind: 'campaign', world, stage: i, level: st.ai, teams: [me(3), { name: st.name, color: otherColor(save.color), ai: st.ai, weapons: st.weapons, toys }] });
+  launch({ kind: 'campaign', world: WORLDS[world].map || world, chapter: world, stage: i, level: st.ai, teams: [me(3), { name: st.name, color: otherColor(save.color), ai: st.ai, weapons: st.weapons, toys }] });
 }
 function startQuick() {
-  const pool = [['bille', 'flechette'], ['bille', 'flechette', 'ballon', 'petard', 'fusee'], ALL.filter(id => id !== 'marteau' && id !== 'teleport')][quick.level];
+  const pool = [['bille', 'flechette'], ['bille', 'flechette', 'ballon', 'petard', 'fusee', 'teleport'], ALL.filter(id => id !== 'marteau')][quick.level];
   launch({ kind: 'quick', world: quick.world, level: quick.level,
     teams: [me(save.size), { name: 'Ordi ' + AI_NAMES[quick.level].toLowerCase(), color: otherColor(save.color), ai: quick.level, weapons: pool, toys: squad(randomToys(save.size, save.team), 100) }] });
 }
@@ -218,6 +216,7 @@ function updateHud(s) {
   $('#controls').classList.toggle('off', !s.human);
   if (!s.human) $('#picker').hidden = true;
   $('#fuel-fill').style.width = (s.fuel * 100) + '%';
+  $('#btn-map').hidden = !s.big || s.state === 'place'; $('#btn-map').textContent = s.view === 'map' ? 'Zoom' : 'Carte';
   const sig = s.turn + '|' + s.weapon + '|' + s.weapons.map(w => w.id + w.ammo).join(',');
   if (sig !== lastWeapons && s.weapon) {
     lastWeapons = sig;
@@ -247,6 +246,7 @@ function hold(btn, dir) {
 hold($('#mv-l'), -1); hold($('#mv-r'), 1);
 $('#btn-fire').onclick = () => scene().fire();
 $('#jump').onclick = () => scene().jump();
+$('#btn-map').onclick = () => scene().toggleView();
 $('#btn-pause').onclick = () => { sfx.click(); if (match.kind !== 'online') game.scene.pause('battle'); $('#resume').textContent = match.kind === 'online' ? 'Continuer' : 'Reprendre'; $('#pause').hidden = false; };
 $('#resume').onclick = () => { sfx.click(); $('#pause').hidden = true; game.scene.resume('battle'); };
 $('#quit').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); backToMenu(); };
@@ -271,13 +271,13 @@ function endMatch(r) {
     else { title = 'Perdu'; text = r.teams[1].name + ' a gagné cette fois. Retente ta chance.'; }
     gain = (won ? [25, 40, 60][m.level] : 8) + Math.floor(mine.dealt / 10);
     if (won && m.kind === 'campaign') {
-      const k = mine.units.reduce((s, u) => s + (u.alive ? u.hp : 0), 0) / mine.units.reduce((s, u) => s + u.maxHp, 0), key = m.world + '-' + m.stage;
+      const k = mine.units.reduce((s, u) => s + (u.alive ? u.hp : 0), 0) / mine.units.reduce((s, u) => s + u.maxHp, 0), key = m.chapter + '-' + m.stage;
       stars = k > 0.6 ? 3 : k > 0.3 ? 2 : 1;
       if (!save.stars[key]) gain += 50;
       save.stars[key] = Math.max(save.stars[key] || 0, stars);
-      const stages = WORLDS[m.world].stages;
-      if (m.stage + 1 < stages.length) { next = 'Niveau suivant'; nextFn = () => startCampaign(m.world, m.stage + 1); }
-      else { const wi = WORLD_ORDER.indexOf(m.world); if (wi + 1 < WORLD_ORDER.length) { next = 'Monde suivant'; nextFn = () => startCampaign(WORLD_ORDER[wi + 1], 0); text += ' Un nouveau monde s’ouvre.'; } }
+      const stages = WORLDS[m.chapter].stages;
+      if (m.stage + 1 < stages.length) { next = 'Niveau suivant'; nextFn = () => startCampaign(m.chapter, m.stage + 1); }
+      else { const wi = WORLD_ORDER.indexOf(m.chapter); if (wi + 1 < WORLD_ORDER.length) { next = 'Monde suivant'; nextFn = () => startCampaign(WORLD_ORDER[wi + 1], 0); text += ' Un nouveau monde s’ouvre.'; } }
     }
     save.coins += gain; persist();
   }

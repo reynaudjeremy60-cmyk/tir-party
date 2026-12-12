@@ -4,7 +4,8 @@ import { W, H, WORLDS, weaponById, toyById } from './data.js';
 import * as Art from './art.js';
 import { sfx } from './sfx.js';
 
-const G = 900, VMAX = 1050, DT = 1 / 120, TURN_TIME = 30, BED = H - 30, GAP = 64;
+const G = 900, DT = 1 / 120, TURN_TIME = 30, GAP = 64, CHUNK = 1024;
+let VMAX = 1050;      // vitesse de tir maximale, plus grande sur les grandes cartes
 const AI_LEVELS = [{ sa: 0.15, sp: 0.11 }, { sa: 0.06, sp: 0.045 }, { sa: 0.02, sp: 0.014 }];
 const AI_WEAPONS = ['bille', 'flechette', 'ballon', 'petard', 'lego', 'avion', 'fusee'];
 const LEGO_CHILD = { id: 'lego', dmg: 13, radius: 26 };
@@ -14,40 +15,51 @@ const hexInt = c => parseInt(c.slice(1), 16);
 /* ---------- Terrain ---------- */
 
 class Terrain {
-  constructor(scene, world) {
-    if (scene.textures.exists('terrain')) scene.textures.remove('terrain');
-    this.tex = scene.textures.createCanvas('terrain', W, H);
-    this.ctx = this.tex.getContext();
-    this.ctx.drawImage(scene.textures.get('ter-' + world).getSourceImage(), 0, 0);
-    const d = this.ctx.getImageData(0, 0, W, H).data;
-    this.mask = new Uint8Array(W * H);
-    for (let i = 0; i < W * H; i++) this.mask[i] = d[i * 4 + 3] > 100 ? 1 : 0;
-    this.tex.refresh();
+  // Le décor est découpé en bandes : une explosion ne renvoie à la carte graphique que les bandes touchées.
+  constructor(scene, world, w, h) {
+    this.w = w; this.h = h; this.mask = new Uint8Array(w * h); this.chunks = [];
+    const src = scene.textures.get('ter-' + world).getSourceImage();
+    for (let x0 = 0, i = 0; x0 < w; x0 += CHUNK, i++) {
+      const cw = Math.min(CHUNK, w - x0), key = 'terrain-' + i;
+      if (scene.textures.exists(key)) scene.textures.remove(key);
+      const tex = scene.textures.createCanvas(key, cw, h), ctx = tex.getContext();
+      ctx.drawImage(src, x0, 0, cw, h, 0, 0, cw, h);
+      const d = ctx.getImageData(0, 0, cw, h).data;
+      for (let y = 0; y < h; y++) for (let x = 0; x < cw; x++) this.mask[y * w + x0 + x] = d[(y * cw + x) * 4 + 3] > 100 ? 1 : 0;
+      tex.refresh();
+      scene.add.image(x0, 0, key).setOrigin(0).setDepth(2);
+      this.chunks.push({ x0, cw, tex, ctx });
+    }
+    if (w > 2000) scene.textures.remove('ter-' + world);      // l'image d'origine ne sert plus : on libère la mémoire
   }
   solid(x, y) {
     x |= 0; y |= 0;
-    if (x < 0 || x >= W || y < 0 || y >= H) return false;
-    return this.mask[y * W + x] === 1;
+    if (x < 0 || x >= this.w || y < 0 || y >= this.h) return false;
+    return this.mask[y * this.w + x] === 1;
   }
   groundY(x, from) {
-    x = Math.max(0, Math.min(W - 1, x | 0));
-    for (let y = Math.max(0, from | 0); y < H; y++) if (this.mask[y * W + x]) return y;
-    return H + 400;
+    x = Math.max(0, Math.min(this.w - 1, x | 0));
+    for (let y = Math.max(0, from | 0); y < this.h; y++) if (this.mask[y * this.w + x]) return y;
+    return this.h + 400;
   }
   carve(cx, cy, r) {
-    const c = this.ctx;
-    c.save();
-    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(35,22,30,0.5)';
-    c.beginPath(); c.arc(cx, cy, r + 8, 0, 7); c.fill();
-    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
-    c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
-    c.restore();
+    for (const ch of this.chunks) {
+      if (ch.x0 > cx + r + 8 || ch.x0 + ch.cw < cx - r - 8) continue;
+      const c = ch.ctx, lx = cx - ch.x0;
+      c.save();
+      c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(35,22,30,0.5)';
+      c.beginPath(); c.arc(lx, cy, r + 8, 0, 7); c.fill();
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
+      c.beginPath(); c.arc(lx, cy, r, 0, 7); c.fill();
+      c.restore();
+      ch.tex.refresh();
+    }
+    const W = this.w, H = this.h;
     const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r));
     const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r) this.mask[y * W + x] = 0;
     }
-    this.tex.refresh();
   }
 }
 
@@ -103,7 +115,7 @@ function stepProj(p, env) {
   }
   p.x = nx; p.y = ny;
   if (w.fuse && p.t >= w.fuse) return 'boom';
-  if (nx < -160 || nx > W + 160 || ny > H + 60 || p.t > 14) return 'out';
+  if (nx < -160 || nx > ter.w + 160 || ny > ter.h + 60 || p.t > 14) return 'out';
   return null;
 }
 function splitProj(p) {
@@ -159,14 +171,19 @@ export class BattleScene extends Phaser.Scene {
     const cfg = this.cfg, world = WORLDS[cfg.world];
     this.world = world;
     Art.ensureCommon(this);
-    this.add.image(0, 0, 'bg-' + world.id).setOrigin(0);
-    this.terrain = new Terrain(this, world.id);
-    this.add.image(0, 0, 'terrain').setOrigin(0).setDepth(2);
+    const ww = this.ww = world.w || W, wh = this.wh = world.h || H;
+    VMAX = world.vmax || 1050;
+    this.add.image(0, 0, 'bg-' + world.id).setOrigin(0).setDisplaySize(ww, wh);
+    this.terrain = new Terrain(this, world.id, ww, wh);
+    this.big = ww > W; this.mapZoom = Math.min(W / ww, H / wh); this.view = this.big ? 'map' : 'follow';
+    this.camPos = { x: ww / 2, y: wh / 2 }; this.focus = null;
+    this.followZoom = this.big ? 0.8 : 1;
+    this.cameras.main.setZoom(this.big ? this.mapZoom : 1).centerOn(ww / 2, wh / 2);
 
     this.units = [];
     this.teams = cfg.teams.map((tm, ti) => ({
       idx: ti, name: tm.name, color: tm.color, tint: hexInt(tm.color), ai: tm.ai, remote: !!tm.remote, dmgMul: tm.dmgMul || 1,
-      fuelMax: 150 * (tm.fuel || 1), weapons: tm.weapons.map(id => ({ id, ammo: weaponById(id).ammo })), weapon: 'bille', ptr: -1, dealt: 0, units: []
+      fuelMax: 150 * (tm.fuel || 1) * (ww > W ? 2.4 : 1), weapons: tm.weapons.map(id => ({ id, ammo: weaponById(id).ammo })), weapon: 'bille', ptr: -1, dealt: 0, units: []
     }));
     const most = Math.max(...cfg.teams.map(t => t.toys.length));
     for (let row = 0; row < most; row++) cfg.teams.forEach((tm, ti) => {       // ordre de placement : une équipe après l'autre
@@ -203,7 +220,7 @@ export class BattleScene extends Phaser.Scene {
     this.dragging = false; this.timeLeft = TURN_TIME; this.acc = 0; this.over = false; this.firstShot = true; this.target = null; this.fuel = 0;
     this.rand = cfg.seed != null ? mulberry(cfg.seed) : Math.random;
     this.net = cfg.net || null; this.turnCount = 0; this.fires = {}; this.results = {}; this.dives = {}; this.places = {}; this.aimClock = 0; this.awaiting = false;
-    this.placeI = 0; this.uacc = 0; this.crates = [];
+    this.placeI = 0; this.uacc = 0; this.crates = []; this.suddenAt = this.big ? 26 : 34; this.suddenTold = false;
     if (this.net) this.net.handler = (type, d) => this.onNet(type, d);
 
     this.input.on('pointerdown', p => this.onPointer(p, 'down'));
@@ -221,11 +238,11 @@ export class BattleScene extends Phaser.Scene {
   alive(team) { return team.units.filter(u => u.alive); }
 
   /* --- Placement des jouets --- */
-  validSpot(x) { return x >= 40 && x <= W - 40 && !this.units.some(u => u.placed && Math.abs(u.x - x) < GAP); }
+  validSpot(x) { return x >= 40 && x <= this.ww - 40 && this.terrain.groundY(x, 0) < this.wh && !this.units.some(u => u.placed && Math.abs(u.x - x) < GAP); }
   placeNext() {
     if (this.over) return;
     if (this.placeI >= this.units.length) {
-      this.ghost.setVisible(false); this.message = ''; this.state = 'wait';
+      this.ghost.setVisible(false); this.message = ''; this.state = 'wait'; this.view = 'follow';
       this.time.delayedCall(700, () => this.nextTurn());
       return this.pushHud();
     }
@@ -234,7 +251,7 @@ export class BattleScene extends Phaser.Scene {
     const left = team.units.filter(k => !k.placed).length;
     if (team.ai != null) {
       this.message = team.name + ' place ses jouets…';
-      this.time.delayedCall(380, () => { let x, n = 0; do { x = 50 + Math.random() * (W - 100); } while (!this.validSpot(x) && n++ < 300); this.placeUnit(x); });
+      this.time.delayedCall(380, () => { let x, n = 0; do { x = 50 + Math.random() * (this.ww - 100); } while (!this.validSpot(x) && n++ < 300); this.placeUnit(x); });
     } else if (team.remote) {
       this.message = team.name + ' place ses jouets…';
       if (this.places[this.placeI] != null) this.placeUnit(this.places[this.placeI]);
@@ -249,7 +266,7 @@ export class BattleScene extends Phaser.Scene {
     if (!u || u.placed) return;
     if (this.net && this.local(u.team)) this.net.send('place', { i: this.placeI, x });
     u.x = x; u.y = Math.max(-60, this.terrain.groundY(x, 0) - 300); u.drawY = u.y; u.air = true; u.vx = 0; u.vy = 0; u.fresh = true; u.placed = true;
-    u.facing = x < W / 2 ? 1 : -1; u.angle = u.facing > 0 ? -0.9 : -Math.PI + 0.9;
+    u.facing = x < this.ww / 2 ? 1 : -1; u.angle = u.facing > 0 ? -0.9 : -Math.PI + 0.9;
     u.body.setVisible(true); u.ring.setVisible(true); u.label.setVisible(true);
     sfx.bounce();
     this.ghost.setVisible(false);
@@ -270,7 +287,7 @@ export class BattleScene extends Phaser.Scene {
     const u = this.active = team.units[team.ptr];
     this.fuel = team.fuelMax; this.timeLeft = TURN_TIME; this.moveDir = 0; this.dragging = false; this.target = null;
     if (!team.weapons.find(w => w.id === team.weapon && w.ammo > 0)) team.weapon = 'bille';
-    this.state = 'aim';
+    this.state = 'aim'; this.focus = null; if (this.big && team.ai == null && !team.remote) this.view = 'follow';
     if (this.turnCount % 3 === 0 && this.crates.length < 3) this.dropCrate();
     if (team.ai != null) { this.message = u.name + ' réfléchit…'; this.aiTurn(u); }
     else if (team.remote) this.message = 'Au tour de ' + team.name;
@@ -281,8 +298,8 @@ export class BattleScene extends Phaser.Scene {
 
   /* --- Caisses surprises --- */
   dropCrate() {
-    const x = 80 + this.rand() * (W - 160), type = this.rand() < 0.5 ? 'soin' : 'armes', y = this.terrain.groundY(x, 0);
-    if (y > H) return;
+    const x = 80 + this.rand() * (this.ww - 160), type = this.rand() < 0.5 ? 'soin' : 'armes', y = this.terrain.groundY(x, 0);
+    if (y > this.wh) return;
     const sprite = this.add.image(x, -40, 'p-caisse-' + type).setScale(0.36).setDepth(4);
     this.tweens.add({ targets: sprite, y: y - 14, duration: 700, ease: 'Bounce.easeOut' });
     this.crates.push({ x, y, type, sprite });
@@ -326,7 +343,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     u.x = nx; u.y = ny;
-    if (u.x < -50 || u.x > W + 50 || u.y > H + 70) { u.hp = 0; u.air = false; u.out = true; }
+    if (u.x < -50 || u.x > this.ww + 50 || u.y > this.wh + 70) { u.hp = 0; u.air = false; u.out = true; }
   }
   jump() {
     const u = this.active;
@@ -360,13 +377,14 @@ export class BattleScene extends Phaser.Scene {
   remoteFire(d) { const u = this.active; this.applyAim(u, d); u.drawY = d.y; this.fire(true); }
 
   /* --- Commandes du joueur --- */
-  onPointer(p, kind) {
+  onPointer(ptr, kind) {
+    const wp = this.cameras.main.getWorldPoint(ptr.x, ptr.y), p = { x: wp.x, y: wp.y, isDown: ptr.isDown };
     if (this.state === 'place') {
       const u = this.units[this.placeI];
       if (!u || u.placed || !this.local(u.team)) return;
       if (kind === 'up') { if (this.validSpot(p.x)) this.placeUnit(p.x); return; }
       const ok = this.validSpot(p.x);
-      this.ghost.setVisible(true).setPosition(p.x, this.terrain.groundY(Phaser.Math.Clamp(p.x, 0, W - 1), 0) + 4).setTint(ok ? 0xffffff : 0xff5555).setFlipX(p.x > W / 2);
+      this.ghost.setVisible(true).setPosition(p.x, this.terrain.groundY(Phaser.Math.Clamp(p.x, 0, this.ww - 1), 0) + 4).setTint(ok ? 0xffffff : 0xff5555).setFlipX(p.x > this.ww / 2);
       return;
     }
     if (this.state === 'flying' && kind === 'down') {
@@ -379,7 +397,7 @@ export class BattleScene extends Phaser.Scene {
     if (kind === 'up') { this.dragging = false; return; }
     if (!this.dragging || !p.isDown) return;
     const u = this.active, w = weaponById(this.team.weapon);
-    if (w.target) { this.target = { x: Phaser.Math.Clamp(p.x, 30, W - 30), y: Phaser.Math.Clamp(p.y, 20, H - 40) }; u.facing = p.x >= u.x ? 1 : -1; return; }
+    if (w.target) { this.target = { x: Phaser.Math.Clamp(p.x, 30, this.ww - 30), y: Phaser.Math.Clamp(p.y, 20, this.wh - 40) }; u.facing = p.x >= u.x ? 1 : -1; return; }
     const c = this.mid(u);
     let a = Math.atan2(p.y - c.y, p.x - c.x);
     if (a > 0) a = a > Math.PI / 2 ? Math.PI : 0;       // on ne vise pas sous l'horizon
@@ -494,11 +512,23 @@ export class BattleScene extends Phaser.Scene {
           return this.time.delayedCall(700, () => this.fire());
         }
       }
+      // aucun tir valable : l'ordi se téléporte près d'un adversaire
+      const tp = team.weapons.find(w => w.id === 'teleport' && w.ammo > 0);
+      if (tp && team.ai >= 1 && best.score < 3) {
+        const side = u.x < nearest.x ? -1 : 1;
+        for (const off of [200, 260, 150, -200, -260]) {
+          const x = nearest.x + side * off;
+          if (x > 60 && x < this.ww - 60 && this.terrain.groundY(x, 0) < this.wh && !this.units.some(k => k.alive && k !== u && Math.abs(k.x - x) < 50)) {
+            team.weapon = 'teleport'; this.target = { x, y: this.terrain.groundY(x, 0) - 12 };
+            return this.time.delayedCall(600, () => this.fire());
+          }
+        }
+      }
       const ta = Phaser.Math.Clamp(best.a + gauss() * lvl.sa, -3.1, -0.04);
-      const tp = Phaser.Math.Clamp(best.pw + gauss() * lvl.sp, 0.2, 1);
+      const tpw = Phaser.Math.Clamp(best.pw + gauss() * lvl.sp, 0.2, 1);
       team.weapon = best.id; u.facing = Math.cos(ta) >= 0 ? 1 : -1;
       const from = { a: (u.facing > 0 ? -0.5 : -Math.PI + 0.5) };
-      u.angle = from.a; u.power = tp;
+      u.angle = from.a; u.power = tpw;
       this.tweens.add({
         targets: from, a: ta, duration: 650, ease: 'Sine.easeInOut',
         onUpdate: () => { u.angle = from.a; },
@@ -521,6 +551,7 @@ export class BattleScene extends Phaser.Scene {
     const flash = this.add.image(x, y, 'soft').setDepth(11).setScale(w.radius / 22).setBlendMode('ADD');
     this.tweens.add({ targets: flash, alpha: 0, scale: w.radius / 12, duration: 260, onComplete: () => flash.destroy() });
     this.cameras.main.shake(big ? 260 : 160, big ? 0.012 : 0.007);
+    this.focus = { x, y, until: this.time.now + 900 };
     const shooter = this.units[p.owner];
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -545,7 +576,7 @@ export class BattleScene extends Phaser.Scene {
   resolve() {
     this.state = 'resolve'; this.message = '';
     const team = this.team, n = this.turnCount;
-    for (const c of this.crates) { const gy = this.terrain.groundY(c.x, c.y - 30); if (gy !== c.y) { c.y = gy; c.sprite.y = gy - 14; if (gy > H) { c.taken = true; c.sprite.destroy(); } } }
+    for (const c of this.crates) { const gy = this.terrain.groundY(c.x, c.y - 30); if (gy !== c.y) { c.y = gy; c.sprite.y = gy - 14; if (gy > this.wh) { c.taken = true; c.sprite.destroy(); } } }
     this.crates = this.crates.filter(c => !c.taken);
     if (this.net && team.remote) {
       // le tireur fait foi : on attend son résultat, puis on s'aligne dessus
@@ -558,6 +589,11 @@ export class BattleScene extends Phaser.Scene {
       this.gaveUp = false;
       if (r) r.units.forEach((k, i) => { const u = this.units[i]; if (u.alive) { u.x = k.x; u.y = k.y; u.hp = k.hp; u.air = false; u.vx = u.vy = 0; } });
     } else if (this.net) this.net.send('result', { n, units: this.units.map(k => ({ x: k.x, y: k.y, hp: k.hp })) });
+    // mort subite : passé un certain nombre de tours, tout le monde perd des points de vie
+    if (this.turnCount >= this.suddenAt) {
+      for (const u of this.units) if (u.alive && u.hp > 0) { u.hp = Math.max(0, u.hp - 8); }
+      if (!this.suddenTold) { this.suddenTold = true; this.popText(this.camPos.x, this.camPos.y - 60, 'Mort subite !', '#FF8FC7', 54); }
+    }
     const dead = this.units.filter(u => u.alive && u.hp <= 0);
     for (const u of dead) {
       u.alive = false;
@@ -580,7 +616,7 @@ export class BattleScene extends Phaser.Scene {
       const u = this.active;
       if (this.net) { this.aimClock += dt; if (this.aimClock > 0.1) { this.aimClock = 0; this.net.send('aim', this.aimData(u)); } }
       if (this.moveDir && this.fuel > 0 && !u.air) {
-        const step = 95 * dt, nx = Phaser.Math.Clamp(u.x + this.moveDir * step, 34, W - 34);
+        const step = 95 * dt, nx = Phaser.Math.Clamp(u.x + this.moveDir * step, 34, this.ww - 34);
         const blocked = this.terrain.solid(nx, u.y - 22) || this.units.some(o => o !== u && o.alive && Math.abs(o.x - nx) < 44 && Math.abs(o.y - u.y) < 60 && Math.abs(o.x - nx) < Math.abs(o.x - u.x));
         if (!blocked && nx !== u.x) {
           const gy = this.terrain.groundY(nx, u.y - 22);
@@ -649,6 +685,28 @@ export class BattleScene extends Phaser.Scene {
       if (u.shownHp !== u.hp) { u.shownHp = u.hp; u.label.setText(String(u.hp)); }
     }
     this.drawOverlay();
+    this.updateCamera();
+  }
+
+  toggleView() { if (this.big && this.state !== 'place') { this.view = this.view === 'map' ? 'follow' : 'map'; sfx.click(); } }
+  updateCamera() {
+    if (!this.big) return;
+    const cam = this.cameras.main, want = this.view === 'map' ? this.mapZoom : this.followZoom;
+    cam.setZoom(Math.abs(cam.zoom - want) < 0.002 ? want : cam.zoom + (want - cam.zoom) * 0.14);
+    let tx = this.camPos.x, ty = this.camPos.y;
+    if (this.view === 'map') { tx = this.ww / 2; ty = this.wh / 2; }
+    else if (this.projs.length) { const p = this.projs[this.projs.length - 1]; tx = p.x; ty = p.y; }
+    else if (this.focus && this.time.now < this.focus.until) { tx = this.focus.x; ty = this.focus.y; }
+    else {
+      const flyer = this.units.find(u => u.alive && u.placed && u.air && this.state !== 'place');
+      const u = flyer || this.active;
+      if (u && (this.state === 'aim' || this.state === 'flying' || this.state === 'resolve')) { tx = u.x; ty = u.y - 130; }
+    }
+    if (!this.dragging) { this.camPos.x += (tx - this.camPos.x) * 0.11; this.camPos.y += (ty - this.camPos.y) * 0.11; }
+    const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
+    const cx = hw * 2 >= this.ww ? this.ww / 2 : Phaser.Math.Clamp(this.camPos.x, hw, this.ww - hw);
+    const cy = hh * 2 >= this.wh ? this.wh / 2 : Phaser.Math.Clamp(this.camPos.y, hh, this.wh - hh);
+    cam.centerOn(cx, cy);
   }
 
   drawOverlay() {
@@ -685,7 +743,7 @@ export class BattleScene extends Phaser.Scene {
       wind: this.wind, message: this.message, timeLeft: Math.max(0, Math.ceil(this.timeLeft)),
       human: this.state === 'aim' && this.local(team), unit: u ? u.name : '',
       teams: this.teams.map(t => ({ name: t.name, color: t.color, hp: t.units.reduce((s, k) => s + (k.alive ? k.hp : 0), 0), maxHp: t.units.reduce((s, k) => s + k.maxHp, 0), alive: this.alive(t).length, count: t.units.length })),
-      weapon: team ? team.weapon : null, weapons: team ? team.weapons : [], fuel: team ? this.fuel / team.fuelMax : 0
+      weapon: team ? team.weapon : null, weapons: team ? team.weapons : [], fuel: team ? this.fuel / team.fuelMax : 0, big: this.big, view: this.view
     });
   }
 }

@@ -49,26 +49,28 @@ export const UPGRADES = [
 export const COLORS = ['#35C2A1', '#FFC533', '#EF4B3F', '#4F8DF5', '#B06BE8', '#FF8A3D'];
 
 export const WORLDS = {
+  chambre: { id: 'chambre', name: 'La chambre', tagline: 'Grande carte : du bureau jusqu’au lit, avec du vide entre les meubles.', windMax: 0.7, w: 3600, h: 1200, vmax: 1500, bgScale: 2 },
   bureau: {
-    id: 'bureau', name: 'Le bureau', tagline: 'Livres, gomme et trousse : attention aux rebonds.', windMax: 0.6,
+    id: 'bureau', name: 'Le bureau', tagline: 'Petite arène : livres, gomme et trousse.', windMax: 0.6, map: 'chambre', story: 'Les jouets du bureau défendent leur territoire.',
     stages: [
       { name: 'Les Plastocs', ai: 0, hp: 60, toys: ['soldatvert', 'commando'], weapons: ['bille', 'flechette'] },
       { name: 'La Ferme', ai: 0, hp: 70, toys: ['vache', 'cochon', 'mouton'], weapons: ['bille', 'flechette', 'ballon'] },
-      { name: 'Les Dinos', ai: 1, hp: 80, toys: ['trex', 'triceratops', 'stegosaure'], weapons: ['bille', 'flechette', 'ballon', 'fusee'] },
-      { name: 'Général Chenille', ai: 1, hp: 60, toys: ['char', 'soldatvert', 'commando'], weapons: ['bille', 'flechette', 'petard', 'fusee'], boss: true, bossHp: 160 }
+      { name: 'Les Dinos', ai: 1, hp: 80, toys: ['trex', 'triceratops', 'stegosaure'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee'] },
+      { name: 'Général Chenille', ai: 1, hp: 60, toys: ['char', 'soldatvert', 'commando'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee'], boss: true, bossHp: 160 }
     ]
   },
   lit: {
-    id: 'lit', name: 'Le lit', tagline: 'Collines de couette et courant d’air de la fenêtre.', windMax: 1,
+    id: 'lit', name: 'Le lit', tagline: 'Petite arène : collines de couette et courant d’air.', windMax: 1, map: 'chambre', story: 'Le clan du lit t’attend de l’autre côté de la chambre.',
     stages: [
-      { name: 'Les Poupées', ai: 1, hp: 90, toys: ['poupee', 'rockeuse', 'princesse'], weapons: ['bille', 'ballon', 'fusee'] },
-      { name: 'Les Ombres', ai: 1, hp: 100, toys: ['ninja', 'pirate', 'robot'], weapons: ['bille', 'flechette', 'petard', 'de'] },
-      { name: 'Les Héros', ai: 2, hp: 100, toys: ['combattant', 'heros', 'chevalier'], weapons: ['bille', 'flechette', 'lego', 'fusee', 'de'] },
-      { name: 'Dragon Rouge', ai: 2, hp: 80, toys: ['dragon', 'licorne', 'diplodocus'], weapons: ['bille', 'petard', 'lego', 'avion', 'fusee', 'de'], boss: true, bossHp: 190 }
+      { name: 'Les Poupées', ai: 1, hp: 90, toys: ['poupee', 'rockeuse', 'princesse'], weapons: ['bille', 'teleport', 'ballon', 'fusee'] },
+      { name: 'Les Ombres', ai: 1, hp: 100, toys: ['ninja', 'pirate', 'robot'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'de'] },
+      { name: 'Les Héros', ai: 2, hp: 100, toys: ['combattant', 'heros', 'chevalier'], weapons: ['bille', 'teleport', 'flechette', 'lego', 'fusee', 'de'] },
+      { name: 'Dragon Rouge', ai: 2, hp: 80, toys: ['dragon', 'licorne', 'diplodocus'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de'], boss: true, bossHp: 190 }
     ]
   }
 };
-export const WORLD_ORDER = ['bureau', 'lit'];
+export const WORLD_ORDER = ['bureau', 'lit'];            // chapitres de la campagne
+export const MAP_ORDER = ['chambre', 'bureau', 'lit'];   // cartes proposées en partie libre
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';

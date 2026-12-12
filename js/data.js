@@ -60,19 +60,19 @@ export const WORLDS = {
   bureau: {
     id: 'bureau', name: 'Le bureau', tagline: 'Petite arène : livres, gomme et trousse.', windMax: 0.6, map: 'chambre', story: 'Les jouets du bureau défendent leur territoire.',
     stages: [
-      { name: 'Les Plastocs', ai: 0, hp: 60, toys: ['soldatvert', 'commando'], weapons: ['bille', 'flechette'] },
-      { name: 'La Ferme', ai: 0, hp: 70, toys: ['vache', 'cochon', 'mouton'], weapons: ['bille', 'flechette', 'ballon'] },
-      { name: 'Les Dinos', ai: 1, hp: 80, toys: ['trex', 'triceratops', 'stegosaure'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee'] },
-      { name: 'Général Chenille', ai: 1, hp: 60, toys: ['char', 'soldatvert', 'commando'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee'], boss: true, bossHp: 160 }
+      { name: 'Les Plastocs', par: 6, ai: 0, hp: 60, toys: ['soldatvert', 'commando'], weapons: ['bille', 'flechette'] },
+      { name: 'La Ferme', par: 8, ai: 0, hp: 70, toys: ['vache', 'cochon', 'mouton'], weapons: ['bille', 'flechette', 'ballon'] },
+      { name: 'Les Dinos', par: 9, ai: 1, hp: 80, toys: ['trex', 'triceratops', 'stegosaure'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Général Chenille', par: 11, ai: 1, hp: 60, toys: ['char', 'soldatvert', 'commando'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'marteau', 'seche'], boss: true, bossHp: 160 }
     ]
   },
   lit: {
     id: 'lit', name: 'Le lit', tagline: 'Petite arène : collines de couette et courant d’air.', windMax: 1, map: 'chambre', story: 'Le clan du lit t’attend de l’autre côté de la chambre.',
     stages: [
-      { name: 'Les Poupées', ai: 1, hp: 90, toys: ['poupee', 'rockeuse', 'princesse'], weapons: ['bille', 'teleport', 'ballon', 'fusee'] },
-      { name: 'Les Ombres', ai: 1, hp: 100, toys: ['ninja', 'pirate', 'robot'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'de'] },
-      { name: 'Les Héros', ai: 2, hp: 100, toys: ['combattant', 'heros', 'chevalier'], weapons: ['bille', 'teleport', 'flechette', 'lego', 'fusee', 'de'] },
-      { name: 'Dragon Rouge', ai: 2, hp: 80, toys: ['dragon', 'licorne', 'diplodocus'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de'], boss: true, bossHp: 190 }
+      { name: 'Les Poupées', par: 9, ai: 1, hp: 90, toys: ['poupee', 'rockeuse', 'princesse'], weapons: ['bille', 'teleport', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Ombres', par: 10, ai: 1, hp: 100, toys: ['ninja', 'pirate', 'robot'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'de', 'marteau', 'bowling'] },
+      { name: 'Les Héros', par: 10, ai: 2, hp: 100, toys: ['combattant', 'heros', 'chevalier'], weapons: ['bille', 'teleport', 'flechette', 'lego', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Dragon Rouge', par: 12, ai: 2, hp: 80, toys: ['dragon', 'licorne', 'diplodocus'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'], boss: true, bossHp: 190 }
     ]
   }
 };

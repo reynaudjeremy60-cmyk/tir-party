@@ -319,3 +319,7 @@ h2 { -webkit-text-stroke: 0; color: #fff; text-shadow: 0 3px 0 rgba(8, 10, 40, .
   text-shadow: 0 .5cqw 0 #B85F00, 0 1cqw 0 #7A2E12, 0 2cqw 2cqw rgba(8, 10, 40, .6); }
 .cheer.go { animation: cheer 1.5s cubic-bezier(.2, 1.4, .4, 1) forwards; }
 @keyframes cheer { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(-8deg); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.1) rotate(-4deg); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1) rotate(-4deg); } }
+
+.goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3cqw; font-size: 1.9cqw; font-weight: 800; text-align: left; align-self: center; }
+.goals li::before { content: '★ '; color: #F0A800; } .goals li.ko { color: #8A90B3; font-weight: 600; } .goals li.ko::before { color: #C9CEE4; }
+.card p { font-size: 2cqw; } .card h2 { font-size: 4.6cqw; } .stars { font-size: 4cqw; }

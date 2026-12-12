@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=10';
-import { BattleScene } from './battle.js?v=10';
-import { toyUrl, projUrl } from './art.js?v=10';
-import { sfx } from './sfx.js?v=10';
-import { joinRoom, newCode } from './net.js?v=10';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=11';
+import { BattleScene } from './battle.js?v=11';
+import { toyUrl, projUrl } from './art.js?v=11';
+import { sfx } from './sfx.js?v=11';
+import { joinRoom, newCode } from './net.js?v=11';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -53,7 +53,7 @@ function renderCampaign() {
     const card = el('div', 'world' + (open ? '' : ' locked'), '<h3>' + w.name + '</h3><p>' + (open ? w.story : 'Bats le chef du bureau pour ouvrir ce chapitre.') + '</p>');
     const grid = el('div', 'stages');
     w.stages.forEach((st, i) => {
-      const b = el('button', 'stage-btn' + (st.boss ? ' boss' : ''), '<b>' + st.name + '</b><small>' + (st.boss ? 'Chef · ' : '') + AI_NAMES[st.ai] + ' · ' + st.toys.length + ' jouets</small><br>' + starRow(save.stars[id + '-' + i] || 0));
+      const b = el('button', 'stage-btn' + (st.boss ? ' boss' : ''), '<b>' + st.name + '</b><small>' + (st.boss ? 'Chef · ' : '') + AI_NAMES[st.ai] + ' · ' + st.toys.length + ' jouets · ' + st.par + ' tours</small><br>' + starRow(save.stars[id + '-' + i] || 0));
       b.disabled = !stageUnlocked(id, i);
       b.onclick = () => startCampaign(id, i);
       grid.appendChild(b);
@@ -262,7 +262,7 @@ $('#quit').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); ba
 /* ---------- Fin de partie ---------- */
 function endMatch(r) {
   const m = match, won = r.winner === 0, mine = r.teams[0];
-  let title, text, gain = 0, stars = 0, prize = null, next = 'Rejouer', nextFn = () => launch(m);
+  let title, text, gain = 0, stars = 0, prize = null, goals = null, next = 'Rejouer', nextFn = () => launch(m);
   if (m.kind === 'online') {
     const ok = r.winner === room.me;
     title = r.winner < 0 ? 'Égalité' : ok ? 'Victoire' : 'Perdu';
@@ -280,7 +280,9 @@ function endMatch(r) {
     gain = (won ? [25, 40, 60][m.level] : 8) + Math.floor(mine.dealt / 10);
     if (won && m.kind === 'campaign') {
       const k = mine.units.reduce((s, u) => s + (u.alive ? u.hp : 0), 0) / mine.units.reduce((s, u) => s + u.maxHp, 0), key = m.chapter + '-' + m.stage;
-      stars = k > 0.6 ? 3 : k > 0.3 ? 2 : 1;
+      const stg = WORLDS[m.chapter].stages[m.stage], fast = mine.turns <= stg.par, intact = mine.units.every(u => u.alive);
+      stars = 1 + (fast ? 1 : 0) + (intact ? 1 : 0); goals = [['Victoire', true], ['En ' + stg.par + ' tours ou moins (' + mine.turns + ')', fast], ['Aucun jouet perdu', intact]];
+      gain += 15 * (stars - 1);
       if (!save.stars[key]) gain += 50;
       save.stars[key] = Math.max(save.stars[key] || 0, stars);
       const stages = WORLDS[m.chapter].stages;
@@ -299,6 +301,7 @@ function endMatch(r) {
   $('#res-title').textContent = title; $('#res-text').textContent = text;
   $('#res-stars').innerHTML = stars ? [1, 2, 3].map(i => '<span class="' + (i <= stars ? 'on' : '') + '">★</span>').join('') : '';
   $('#res-stars').hidden = !stars;
+  $('#res-goals').hidden = !goals; if (goals) $('#res-goals').innerHTML = goals.map(g => '<li class="' + (g[1] ? 'ok' : 'ko') + '">' + g[0] + '</li>').join('');
   $('#res-gain').textContent = gain ? '+' + gain + ' pièces' : ''; $('#res-gain').hidden = !gain;
   $('#res-prize').hidden = !prize; if (prize) $('#res-prize').innerHTML = '<img src="' + projUrl(prize.id) + '" alt=""><span>Arme gagnée<b>' + prize.name + '</b></span>';
   $('#res-next').textContent = next; $('#res-next').onclick = nextFn; $('#res-next').disabled = false; $('#res-next').hidden = false;
@@ -369,7 +372,7 @@ function opponentLeft() {
   room.started = false;
   if (game) game.scene.stop('battle');
   $('#res-title').textContent = 'Partie interrompue'; $('#res-text').textContent = 'Ton adversaire a quitté la partie.';
-  $('#res-stars').hidden = true; $('#res-gain').hidden = true; $('#res-prize').hidden = true; $('#res-next').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
+  $('#res-stars').hidden = true; $('#res-gain').hidden = true; $('#res-prize').hidden = true; $('#res-goals').hidden = true; $('#res-next').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
   $('#result').hidden = false;
 }
 $('#on-create').onclick = () => { sfx.click(); enterRoom(newCode(), true); };

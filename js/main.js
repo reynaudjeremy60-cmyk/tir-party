@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=15';
-import { BattleScene } from './battle.js?v=15';
-import { toyUrl, projUrl } from './art.js?v=15';
-import { sfx } from './sfx.js?v=15';
-import { joinRoom, newCode } from './net.js?v=15';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=16';
+import { BattleScene } from './battle.js?v=16';
+import { toyUrl, projUrl } from './art.js?v=16';
+import { sfx } from './sfx.js?v=16';
+import { joinRoom, newCode } from './net.js?v=16';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };

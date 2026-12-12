@@ -92,6 +92,34 @@ export const WORLDS = {
       { name: 'Les Aventuriers', par: 11, ai: 2, hp: 100, toys: ['pirate', 'ninja', 'chevalier', 'astronaute'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
       { name: 'Le Chef de Bord', par: 13, ai: 2, hp: 90, toys: ['heros', 'combattant', 'dragon'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling', 'reveil'], boss: true, bossHp: 210 }
     ] },
+  cuisine: { id: 'cuisine', name: 'La cuisine', tagline: 'Grille-pain, évier plein d’eau, casseroles et frigo.', story: 'À l’heure du goûter, la cuisine est sans pitié.', windMax: 0.4, w: 3600, h: 1200, vmax: 1500, water: { y: 990, x: [[1460, 1940]] },
+    stages: [
+      { name: 'Les Gourmands', par: 10, ai: 1, hp: 100, toys: ['cochon', 'poule', 'vache'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Marmitons', par: 10, ai: 2, hp: 100, toys: ['lapin', 'canard', 'mouton', 'cheval'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Casse-Croûte', par: 11, ai: 2, hp: 100, toys: ['robot', 'briques', 'robotbriques'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Le Grand Chef', par: 13, ai: 2, hp: 90, toys: ['nounours', 'ninja', 'pirate'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling', 'reveil'], boss: true, bossHp: 220 }
+    ] },
+  bain: { id: 'bain', name: 'La salle de bain', tagline: 'Baignoire remplie, bateau, mousse et douche : gare au plongeon.', story: 'C’est l’heure du bain, et personne ne veut se mouiller.', windMax: 0.3, w: 3600, h: 1200, vmax: 1500, water: { y: 880, x: [[1090, 2510]] },
+    stages: [
+      { name: 'Les Barboteurs', par: 10, ai: 1, hp: 100, toys: ['canard', 'sirene', 'cochon'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Matelots', par: 10, ai: 2, hp: 100, toys: ['pirate', 'soldatvert', 'commando'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Savonneux', par: 11, ai: 2, hp: 100, toys: ['licorne', 'princesse', 'poupee', 'rockeuse'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Capitaine Mousse', par: 13, ai: 2, hp: 90, toys: ['sirene', 'pirate', 'heros'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling', 'reveil'], boss: true, bossHp: 220 }
+    ] },
+  grenier: { id: 'grenier', name: 'Le grenier', tagline: 'Malle, cartons, valises, poutre et trappe ouverte.', story: 'Les vieux jouets oubliés du grenier se réveillent.', windMax: 0.2, w: 3600, h: 1200, vmax: 1500,
+    stages: [
+      { name: 'Les Oubliés', par: 10, ai: 1, hp: 100, toys: ['nounours', 'cheval', 'soldatvert'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Antiquités', par: 11, ai: 2, hp: 100, toys: ['chevalier', 'princesse', 'char'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Poussiéreux', par: 11, ai: 2, hp: 100, toys: ['robot', 'astronaute', 'commando', 'ninja'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Le Gardien du Grenier', par: 14, ai: 2, hp: 90, toys: ['chevalier', 'dragon', 'combattant'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling', 'reveil'], boss: true, bossHp: 230 }
+    ] },
+  cabane: { id: 'cabane', name: 'La cabane dans l’arbre', tagline: 'Deux plates-formes, un pont de singe et le vide en dessous.', story: 'Dernier combat, tout en haut de l’arbre.', windMax: 1, w: 3600, h: 1200, vmax: 1500,
+    stages: [
+      { name: 'Les Grimpeurs', par: 10, ai: 1, hp: 100, toys: ['lapin', 'mouton', 'poule'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Explorateurs', par: 11, ai: 2, hp: 100, toys: ['pirate', 'astronaute', 'heros'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Dinos', par: 12, ai: 2, hp: 100, toys: ['trex', 'triceratops', 'stegosaure', 'diplodocus'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Le Roi de la Cabane', par: 14, ai: 2, hp: 90, toys: ['dragon', 'licorne', 'chevalier', 'ninja'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling', 'reveil'], boss: true, bossHp: 240 }
+    ] },
   bureau: {
     id: 'bureau', name: 'Le bureau', chapter: 'La chambre, côté bureau', tagline: 'Petite arène : livres, gomme et trousse.', windMax: 0.6, map: 'chambre', story: 'Les jouets du bureau défendent leur territoire.',
     stages: [
@@ -111,8 +139,8 @@ export const WORLDS = {
     ]
   }
 };
-export const WORLD_ORDER = ['bureau', 'lit', 'plage', 'bac', 'jardin', 'magasin', 'voiture'];            // chapitres de la campagne
-export const MAP_ORDER = ['chambre', 'plage', 'bac', 'jardin', 'magasin', 'voiture', 'bureau', 'lit'];   // cartes proposées en partie libre
+export const WORLD_ORDER = ['bureau', 'lit', 'plage', 'bac', 'jardin', 'magasin', 'voiture', 'cuisine', 'bain', 'grenier', 'cabane'];            // chapitres de la campagne
+export const MAP_ORDER = ['chambre', 'plage', 'bac', 'jardin', 'magasin', 'voiture', 'cuisine', 'bain', 'grenier', 'cabane', 'bureau', 'lit'];   // cartes proposées en partie libre
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';

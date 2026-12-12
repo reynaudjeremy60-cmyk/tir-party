@@ -9,7 +9,7 @@
 <title>Tir Party</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 
@@ -21,6 +21,7 @@
     <span class="spacer"></span>
     <span class="chip coins" aria-label="Pièces"><i class="coin"></i><b id="coins">0</b></span>
     <button class="chip" id="btn-sound" aria-pressed="true">Son activé</button>
+    <span class="ver" id="ver">version 9</span>
   </header>
 
   <section class="screen" id="s-home">
@@ -138,7 +139,7 @@
     <div class="hud-bottom" id="controls">
       <div class="move">
         <button class="hud-btn round" id="mv-l" aria-label="Reculer">◀</button>
-        <div class="fuel"><i id="fuel-fill"></i><span>Carburant</span></div>
+        <div class="fuel"><i id="fuel-fill"></i><span>Énergie</span></div>
         <button class="hud-btn round" id="mv-r" aria-label="Avancer">▶</button>
         <button class="hud-btn round jump" id="jump">Saut</button>
       </div>
@@ -176,6 +177,6 @@
 </div>
 
 <script src="vendor/phaser.min.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>

@@ -308,3 +308,6 @@ h2 { -webkit-text-stroke: 0; color: #fff; text-shadow: 0 3px 0 rgba(8, 10, 40, .
 .prize { display: flex; align-items: center; justify-content: center; gap: 1.4cqw; background: linear-gradient(180deg, #FFF3B8, #FFC533); border-radius: 1.8cqw; padding: .6cqw 2cqw; box-shadow: 0 .5cqw 0 #C98A00; text-align: left; animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) .3s backwards; }
 .prize img { width: 8cqw; height: 8cqw; } .prize span { font-size: 1.8cqw; font-weight: 800; } .prize b { display: block; font-family: var(--display); font-weight: 400; font-size: 2.8cqw; }
 .card { gap: 1.2cqw; padding: 2.2cqw 4cqw; }
+
+.ver { color: #fff; font-size: 13px; font-weight: 800; opacity: .75; text-shadow: 0 1px 4px rgba(8, 10, 40, .8); }
+.wcard.locked { filter: grayscale(.85); opacity: .6; } .wcard .n.lock { font-size: 1cqw; background: #7D84A8; }

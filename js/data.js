@@ -81,10 +81,11 @@ export const MAP_ORDER = ['chambre', 'bureau', 'lit'];   // cartes proposées en
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';
-const fresh = () => ({ coins: 0, owned: ['bille', 'flechette'], toys: TOYS.filter(t => !t.price).map(t => t.id), team: ['trex', 'poupee', 'soldatvert', 'vache'], size: 3, up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false, name: '' });
+const STARTERS = ['bille', 'flechette', 'pistolet', 'marteau', 'teleport', 'ballon', 'seche'];
+const fresh = () => ({ coins: 0, owned: STARTERS.slice(), toys: TOYS.filter(t => !t.price).map(t => t.id), team: ['trex', 'poupee', 'soldatvert', 'vache'], size: 3, up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false, name: '' });
 export let save = fresh();
 export function loadSave() {
-  try { const raw = localStorage.getItem(KEY); if (raw) save = Object.assign(fresh(), JSON.parse(raw)); if (!save.owned.includes('flechette')) save.owned.push('flechette'); save.toys = save.toys.filter(id => TOYS.some(t => t.id === id)); TOYS.forEach(t => { if (!t.price && !save.toys.includes(t.id)) save.toys.push(t.id); }); } catch (e) { /* stockage indisponible */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) save = Object.assign(fresh(), JSON.parse(raw)); STARTERS.forEach(id => { if (!save.owned.includes(id)) save.owned.push(id); }); save.toys = save.toys.filter(id => TOYS.some(t => t.id === id)); TOYS.forEach(t => { if (!t.price && !save.toys.includes(t.id)) save.toys.push(t.id); }); } catch (e) { /* stockage indisponible */ }
   return save;
 }
 export function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }

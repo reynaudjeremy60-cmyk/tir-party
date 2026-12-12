@@ -1,10 +1,10 @@
 // Scène de combat : équipes de jouets, terrain destructible, physique des projectiles, tours de jeu, IA et jeu en ligne.
 /* global Phaser */
-import { W, H, WORLDS, weaponById, toyById } from './data.js';
-import * as Art from './art.js';
-import { sfx } from './sfx.js';
+import { W, H, WORLDS, weaponById, toyById } from './data.js?v=9';
+import * as Art from './art.js?v=9';
+import { sfx } from './sfx.js?v=9';
 
-const G = 900, DT = 1 / 120, TURN_TIME = 30, GAP = 64, CHUNK = 1024;
+const G = 900, DT = 1 / 120, GAP = 64, CHUNK = 1024;
 let VMAX = 1050;      // vitesse de tir maximale, plus grande sur les grandes cartes
 const AI_LEVELS = [{ sa: 0.15, sp: 0.11 }, { sa: 0.06, sp: 0.045 }, { sa: 0.02, sp: 0.014 }];
 const AI_WEAPONS = ['bille', 'flechette', 'ballon', 'petard', 'lego', 'avion', 'fusee'];
@@ -189,7 +189,7 @@ export class BattleScene extends Phaser.Scene {
     this.units = [];
     this.teams = cfg.teams.map((tm, ti) => ({
       idx: ti, name: tm.name, color: tm.color, tint: hexInt(tm.color), ai: tm.ai, remote: !!tm.remote, dmgMul: tm.dmgMul || 1,
-      fuelMax: 150 * (tm.fuel || 1) * (ww > W ? 2.4 : 1), weapons: tm.weapons.map(id => ({ id, ammo: weaponById(id).ammo })), weapon: 'bille', ptr: -1, dealt: 0, units: []
+      fuelMax: 260 * (tm.fuel || 1) * (ww > W ? 3 : 1), weapons: tm.weapons.map(id => ({ id, ammo: weaponById(id).ammo })), weapon: 'bille', ptr: -1, dealt: 0, units: []
     }));
     const most = Math.max(...cfg.teams.map(t => t.toys.length));
     for (let row = 0; row < most; row++) cfg.teams.forEach((tm, ti) => {       // ordre de placement : une équipe après l'autre
@@ -225,7 +225,8 @@ export class BattleScene extends Phaser.Scene {
     this.fxTrail = this.add.particles(0, 0, 'soft', { emitting: false, speed: 0, lifespan: 350, scale: { start: 0.28, end: 0 }, alpha: { start: 0.7, end: 0 }, tint: 0xFFF4D6 }).setDepth(6);
 
     this.projs = []; this.team = null; this.active = null; this.turnTeam = -1; this.state = 'place'; this.wind = 0; this.moveDir = 0; this.message = '';
-    this.dragging = false; this.timeLeft = TURN_TIME; this.acc = 0; this.over = false; this.firstShot = true; this.target = null; this.fuel = 0;
+    this.turnTime = this.big ? 45 : 30;
+    this.dragging = false; this.timeLeft = this.turnTime; this.acc = 0; this.over = false; this.firstShot = true; this.target = null; this.fuel = 0;
     this.rand = cfg.seed != null ? mulberry(cfg.seed) : Math.random;
     this.net = cfg.net || null; this.turnCount = 0; this.fires = {}; this.results = {}; this.dives = {}; this.places = {}; this.aimClock = 0; this.awaiting = false;
     this.placeI = 0; this.uacc = 0; this.crates = []; this.suddenAt = this.big ? 26 : 34; this.suddenTold = false;
@@ -293,7 +294,7 @@ export class BattleScene extends Phaser.Scene {
     const team = this.team = this.teams[ti];
     do { team.ptr = (team.ptr + 1) % team.units.length; } while (!team.units[team.ptr].alive);
     const u = this.active = team.units[team.ptr];
-    this.fuel = team.fuelMax; this.timeLeft = TURN_TIME; this.moveDir = 0; this.dragging = false; this.target = null;
+    this.fuel = team.fuelMax; this.timeLeft = this.turnTime; this.moveDir = 0; this.dragging = false; this.target = null;
     if (!team.weapons.find(w => w.id === team.weapon && w.ammo > 0)) team.weapon = 'bille';
     this.state = 'aim'; this.focus = null; if (this.big && team.ai == null && !team.remote) this.view = 'follow';
     if (this.turnCount % 3 === 0 && this.crates.length < 3) this.dropCrate();
@@ -338,10 +339,18 @@ export class BattleScene extends Phaser.Scene {
       const gy = ter.groundY(u.x, u.y - 30);
       if (gy > u.y + 4) { u.air = true; u.vx = 0; u.vy = 0; } else { u.y = gy; return; }
     }
-    u.vy += G * DT; u.rot += u.vx * DT * 0.022;
+    u.vy += G * DT; if (!u.jumping) u.rot += u.vx * DT * 0.022;
     if (u.vy > 620 && !u.screamed && !u.fresh) { u.screamed = true; this.say(u, 'fall'); }
     let nx = u.x + u.vx * DT, ny = u.y + u.vy * DT;
-    if (u.vx && ter.solid(nx + Math.sign(u.vx) * u.r * 0.6, ny - u.cy)) { u.vx = -u.vx * 0.35; nx = u.x; }
+    if (u.vx) {
+      const wx = nx + Math.sign(u.vx) * u.r * 0.6;
+      if (ter.solid(wx, ny - u.cy)) { u.vx = u.jumping ? 0 : -u.vx * 0.35; nx = u.x; }
+      else if (ter.solid(wx, ny - 8)) {
+        // petit rebord : on se hisse dessus au lieu de rebondir
+        let up = 0; for (let dy = 12; dy <= 52; dy += 4) if (!ter.solid(wx, ny - dy)) { up = dy; break; }
+        if (up) ny -= up; else { u.vx = u.jumping ? 0 : -u.vx * 0.35; nx = u.x; }
+      }
+    }
     if (u.vy < 0 && ter.solid(nx, ny - u.top * 0.8)) { u.vy = 0; ny = u.y; }
     if (u.vy >= 0 && ter.solid(nx, ny)) {
       const impact = u.vy;
@@ -351,8 +360,8 @@ export class BattleScene extends Phaser.Scene {
         if (this.state === 'aim') dmg = Math.min(dmg, u.hp - 1);
         if (dmg > 0) { u.hp = Math.max(0, u.hp - dmg); this.popText(u.x, u.y - u.top - 24, '-' + dmg, '#FF8FC7'); sfx.bounce(); }
       }
-      if (impact > 320 && !u.bounced) { u.vy = -impact * 0.28; u.vx *= 0.5; u.bounced = true; u.y -= 2; }
-      else { u.air = false; u.vx = u.vy = 0; u.bounced = false; u.fresh = false; u.screamed = false; u.rot = 0; if (impact > 200) { this.fxSmoke.explode(4, u.x, u.y); this.tweens.add({ targets: u, squash: 0.78, duration: 90, yoyo: true }); } }
+      if (impact > 320 && !u.bounced && !u.jumping) { u.vy = -impact * 0.28; u.vx *= 0.5; u.bounced = true; u.y -= 2; }
+      else { u.air = false; u.jumping = false; u.vx = u.vy = 0; u.bounced = false; u.fresh = false; u.screamed = false; u.rot = 0; if (impact > 200) { this.fxSmoke.explode(4, u.x, u.y); this.tweens.add({ targets: u, squash: 0.78, duration: 90, yoyo: true }); } }
       return;
     }
     u.x = nx; u.y = ny;
@@ -360,8 +369,8 @@ export class BattleScene extends Phaser.Scene {
   }
   jump() {
     const u = this.active;
-    if (this.state !== 'aim' || !this.local(this.team) || u.air || this.fuel < 30) return;
-    this.fuel -= 30; u.air = true; u.vy = -450; u.vx = u.facing * 210; u.y -= 3; sfx.bounce();
+    if (this.state !== 'aim' || !this.local(this.team) || u.air || this.fuel < 20) return;
+    this.fuel -= 20; u.air = true; u.jumping = true; u.vy = -640; u.vx = u.facing * 300; u.y -= 3; sfx.bounce();
   }
 
   /* --- Partie en ligne --- */
@@ -409,7 +418,7 @@ export class BattleScene extends Phaser.Scene {
     const mine = this.local(this.team), u = this.active, cam = this.cameras.main, w = weaponById(this.team.weapon);
     if (kind === 'down') {
       const c = this.mid(u), sx = (c.x - cam.worldView.x) * cam.zoom, sy = (c.y - cam.worldView.y) * cam.zoom;
-      const near = Math.hypot(ptr.x - sx, ptr.y - sy) < 135;
+      const near = Math.hypot(ptr.x - sx, ptr.y - sy) < 120;
       this.pd = { x: ptr.x, y: ptr.y, cx: this.camPos.x, cy: this.camPos.y, moved: false, mode: !mine ? 'pan' : w.target ? 'tap' : (!this.big || near || this.view === 'map') ? 'aim' : 'pan' };
       this.dragging = this.pd.mode === 'aim';
     }
@@ -470,7 +479,7 @@ export class BattleScene extends Phaser.Scene {
         if (o === u || !o.alive || dx < -10 || dx > u.r + o.r + 46 || Math.abs(o.y - u.y) > 70) continue;
         const dmg = Math.round(w.dmg * team.dmgMul);
         o.hp = Math.max(0, o.hp - dmg); if (o.team !== team) team.dealt += dmg;
-        o.air = true; o.vx = u.facing * 470; o.vy = -380; o.y -= 3; o.bounced = false;
+        o.air = true; o.jumping = false; o.vx = u.facing * 470; o.vy = -380; o.y -= 3; o.bounced = false;
         this.popText(o.x, o.y - o.top - 24, '-' + dmg, '#FFC533'); this.fxBits.explode(10, o.x, o.y - o.cy); sfx.boom(false);
         this.cameras.main.shake(140, 0.006);
       }
@@ -600,7 +609,7 @@ export class BattleScene extends Phaser.Scene {
       let ix = u.x - x, iy = (u.y - u.cy) - y; const d = Math.hypot(ix, iy) || 1;
       ix /= d; iy /= d; if (w.pull) { ix = -ix; iy = -iy; }
       iy -= 0.75; const nrm = Math.hypot(ix, iy) || 1, pw = (w.push != null ? w.push : 190 + w.dmg * 11) * Math.max(0.3, 1 - d / (w.radius + u.r));
-      u.vx += ix / nrm * pw + (direct && p.vx ? p.vx * 0.2 : 0); u.vy += iy / nrm * pw; u.air = true; u.bounced = false; u.y -= 3;
+      u.vx += ix / nrm * pw + (direct && p.vx ? p.vx * 0.2 : 0); u.vy += iy / nrm * pw; u.air = true; u.jumping = false; u.bounced = false; u.y -= 3;
       u.body.setTint(0xff6666); this.time.delayedCall(160, () => { if (u.poison) u.body.setTint(0x9BE88A); else u.body.clearTint(); });
       if (Math.random() < 0.5) this.say(u, 'hit');
       this.tweens.add({ targets: u.body, scaleY: 0.5 * u.k * 0.82, duration: 80, yoyo: true });
@@ -666,13 +675,17 @@ export class BattleScene extends Phaser.Scene {
       const u = this.active;
       if (this.net) { this.aimClock += dt; if (this.aimClock > 0.1) { this.aimClock = 0; this.net.send('aim', this.aimData(u)); } }
       if (this.moveDir && this.fuel > 0 && !u.air) {
-        const step = 95 * dt, nx = Phaser.Math.Clamp(u.x + this.moveDir * step, 34, this.ww - 34);
-        const blocked = this.terrain.solid(nx, u.y - 22) || this.units.some(o => o !== u && o.alive && Math.abs(o.x - nx) < 44 && Math.abs(o.y - u.y) < 60 && Math.abs(o.x - nx) < Math.abs(o.x - u.x));
-        if (!blocked && nx !== u.x) {
-          const gy = this.terrain.groundY(nx, u.y - 22);
-          u.x = nx; if (gy <= u.y + 10) u.y = gy; this.fuel = Math.max(0, this.fuel - step); u.walk += dt * 16;
-          if (u.facing !== this.moveDir) { u.facing = this.moveDir; u.angle = -Math.PI - u.angle; }
+        const step = 150 * dt, nx = Phaser.Math.Clamp(u.x + this.moveDir * step, 34, this.ww - 34), ter = this.terrain;
+        if (u.facing !== this.moveDir) { u.facing = this.moveDir; u.angle = -Math.PI - u.angle; }
+        if (!ter.solid(nx, u.y - 40)) {
+          const gy = ter.groundY(nx, u.y - 40);
+          if (nx !== u.x) { u.x = nx; if (gy <= u.y + 10) u.y = gy; this.fuel = Math.max(0, this.fuel - step); u.walk += dt * 16; }
+        } else if (!ter.solid(nx + this.moveDir * 8, u.y - 120) && this.fuel >= 8) {
+          // obstacle bas : le jouet saute par-dessus tout seul
+          this.fuel -= 8; u.air = true; u.jumping = true; u.vy = -500; u.vx = this.moveDir * 150; u.y -= 3; sfx.bounce();
         }
+      } else if (this.moveDir && u.air && u.jumping) {
+        u.vx = Phaser.Math.Clamp(u.vx + this.moveDir * 520 * dt, -300, 300);      // un peu de contrôle en l'air
       }
       this.timeLeft -= dt;
       if (this.timeLeft <= 0 && !u.air) { const tw = weaponById(this.team.weapon); if ((tw.target && !this.target) || tw.melee) this.team.weapon = 'bille'; this.fire(); }
@@ -792,6 +805,10 @@ export class BattleScene extends Phaser.Scene {
     const m = this.muzzle(u);
     this.held.setVisible(true).setTexture('p-' + w.id).setScale(0.24).setPosition(m.x + Math.cos(u.angle) * 6, m.y + Math.sin(u.angle) * 6).setRotation(['bille', 'lego', 'confettis', 'ressort'].includes(w.id) ? 0 : u.angle);
     if (!this.local(this.team)) return;
+    if (this.big && this.view === 'follow' && !this.dragging) {      // cercle : pose le doigt ici pour viser
+      const c = this.mid(u), rr = 120 / this.cameras.main.zoom, pulse = 0.25 + 0.12 * Math.sin(this.time.now / 300);
+      g.lineStyle(5, 0xFFF4D6, pulse).strokeCircle(c.x, c.y, rr); g.fillStyle(0xFFF4D6, pulse * 0.18).fillCircle(c.x, c.y, rr);
+    }
     // trajectoire en pointillés (début du tir seulement, pour garder du défi)
     const p = newProj(w, m.x, m.y, u.angle, u.power, u.idx), env = this.env();
     for (let i = 1; i <= 96; i++) {

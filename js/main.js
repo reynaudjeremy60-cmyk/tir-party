@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js';
-import { BattleScene } from './battle.js';
-import { toyUrl, projUrl } from './art.js';
-import { sfx } from './sfx.js';
-import { joinRoom, newCode } from './net.js';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=9';
+import { BattleScene } from './battle.js?v=9';
+import { toyUrl, projUrl } from './art.js?v=9';
+import { sfx } from './sfx.js?v=9';
+import { joinRoom, newCode } from './net.js?v=9';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -229,11 +229,11 @@ function updateHud(s) {
 function renderPicker() {
   const box = $('#wgrid'); box.innerHTML = '';
   if (!hud) return;
-  hud.weapons.forEach(w => {
-    const def = weaponById(w.id);
-    const b = el('button', 'wcard' + (hud.weapon === w.id ? ' on' : ''), '<img src="' + projUrl(w.id) + '" alt="">' + def.name + '<span class="n">' + (w.ammo === Infinity ? '∞' : w.ammo) + '</span>');
-    b.disabled = w.ammo <= 0; b.title = def.desc;
-    b.onclick = () => { scene().selectWeapon(w.id); $('#picker').hidden = true; };
+  WEAPONS.forEach(def => {
+    const w = hud.weapons.find(x => x.id === def.id);
+    const b = el('button', 'wcard' + (hud.weapon === def.id ? ' on' : '') + (w ? '' : ' locked'), '<img src="' + projUrl(def.id) + '" alt="">' + def.name + (w ? '<span class="n">' + (w.ammo === Infinity ? '∞' : w.ammo) + '</span>' : '<span class="n lock">à gagner</span>'));
+    b.disabled = !w || w.ammo <= 0; b.title = def.desc;
+    b.onclick = () => { scene().selectWeapon(def.id); $('#picker').hidden = true; };
     box.appendChild(b);
   });
 }

@@ -1,8 +1,8 @@
 // Scène de combat : équipes de jouets, terrain destructible, physique des projectiles, tours de jeu, IA et jeu en ligne.
 /* global Phaser */
-import { W, H, WORLDS, weaponById, toyById } from './data.js?v=14';
-import * as Art from './art.js?v=14';
-import { sfx } from './sfx.js?v=14';
+import { W, H, WORLDS, weaponById, toyById } from './data.js?v=15';
+import * as Art from './art.js?v=15';
+import { sfx } from './sfx.js?v=15';
 
 const G = 900, DT = 1 / 120, GAP = 64, CHUNK = 1024;
 let VMAX = 1050;      // vitesse de tir maximale, plus grande sur les grandes cartes

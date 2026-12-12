@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=14';
-import { BattleScene } from './battle.js?v=14';
-import { toyUrl, projUrl } from './art.js?v=14';
-import { sfx } from './sfx.js?v=14';
-import { joinRoom, newCode } from './net.js?v=14';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=15';
+import { BattleScene } from './battle.js?v=15';
+import { toyUrl, projUrl } from './art.js?v=15';
+import { sfx } from './sfx.js?v=15';
+import { joinRoom, newCode } from './net.js?v=15';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -72,7 +72,7 @@ function renderPicks(sel, state) {
   const box = $(sel); box.innerHTML = '';
   MAP_ORDER.forEach(id => {
     const w = WORLDS[id];
-    const b = el('button', 'pick' + (state.world === id ? ' on' : ''), '<b>' + w.name + '</b>' + w.tagline);
+    const b = el('button', 'pick' + (state.world === id ? ' on' : ''), '<img src="assets/' + (w.w ? 'thumb-' : 'menu-') + id + '.jpg" alt="" loading="lazy"><b>' + w.name + '</b><span>' + w.tagline + '</span>');
     b.onclick = () => { state.world = id; sfx.click(); renderPicks(sel, state); };
     box.appendChild(b);
   });

@@ -78,6 +78,20 @@ export const WORLDS = {
       { name: 'Les Géants', par: 11, ai: 2, hp: 100, toys: ['diplodocus', 'trex', 'triceratops'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
       { name: 'Dragon du Jardin', par: 13, ai: 2, hp: 90, toys: ['dragon', 'chevalier', 'combattant'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'], boss: true, bossHp: 200 }
     ] },
+  magasin: { id: 'magasin', name: 'Le magasin de jouets', tagline: 'Étagères, petit train, montagne de cadeaux et comptoir.', story: 'La nuit, les jouets du magasin se disputent la vitrine.', windMax: 0.4, w: 3600, h: 1200, vmax: 1500,
+    stages: [
+      { name: 'Les Peluches', par: 10, ai: 1, hp: 100, toys: ['nounours', 'lapin', 'licorne'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Briques', par: 10, ai: 2, hp: 100, toys: ['briques', 'robotbriques', 'robot'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Vedettes', par: 11, ai: 2, hp: 100, toys: ['rockeuse', 'poupee', 'princesse', 'heros'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Le Roi de la Vitrine', par: 13, ai: 2, hp: 90, toys: ['robot', 'astronaute', 'combattant'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling', 'reveil'], boss: true, bossHp: 200 }
+    ] },
+  voiture: { id: 'voiture', name: 'La voiture', tagline: 'Banquette arrière, tablette et plage arrière : pas de vide, mais de sacrées chutes.', story: 'Sur la route des vacances, la banquette arrière devient un champ de bataille.', windMax: 0.3, w: 3600, h: 1200, vmax: 1500,
+    stages: [
+      { name: 'Les Voyageurs', par: 10, ai: 1, hp: 100, toys: ['canard', 'nounours', 'poule'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
+      { name: 'Les Pilotes', par: 10, ai: 2, hp: 100, toys: ['char', 'commando', 'soldatvert'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Les Aventuriers', par: 11, ai: 2, hp: 100, toys: ['pirate', 'ninja', 'chevalier', 'astronaute'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
+      { name: 'Le Chef de Bord', par: 13, ai: 2, hp: 90, toys: ['heros', 'combattant', 'dragon'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling', 'reveil'], boss: true, bossHp: 210 }
+    ] },
   bureau: {
     id: 'bureau', name: 'Le bureau', chapter: 'La chambre, côté bureau', tagline: 'Petite arène : livres, gomme et trousse.', windMax: 0.6, map: 'chambre', story: 'Les jouets du bureau défendent leur territoire.',
     stages: [
@@ -97,8 +111,8 @@ export const WORLDS = {
     ]
   }
 };
-export const WORLD_ORDER = ['bureau', 'lit', 'plage', 'bac', 'jardin'];            // chapitres de la campagne
-export const MAP_ORDER = ['chambre', 'plage', 'bac', 'jardin', 'bureau', 'lit'];   // cartes proposées en partie libre
+export const WORLD_ORDER = ['bureau', 'lit', 'plage', 'bac', 'jardin', 'magasin', 'voiture'];            // chapitres de la campagne
+export const MAP_ORDER = ['chambre', 'plage', 'bac', 'jardin', 'magasin', 'voiture', 'bureau', 'lit'];   // cartes proposées en partie libre
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';

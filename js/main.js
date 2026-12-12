@@ -4,6 +4,7 @@ import { W, H, WEAPONS, UPGRADES, COLORS, WORLDS, WORLD_ORDER, AI_NAMES, save, l
 import { BattleScene } from './battle.js';
 import { heroUrl, projUrl } from './art.js';
 import { sfx } from './sfx.js';
+import { joinRoom, newCode } from './net.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -24,6 +25,7 @@ function go(name) {
   if (name === 'garage') renderGarage();
   if (name === 'quick') renderPicks('#quick-worlds', quick);
   if (name === 'duel') renderPicks('#duel-worlds', duel);
+  if (name === 'online') openOnline();
   refreshTop();
 }
 function refreshTop() {
@@ -35,7 +37,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
   if (b) { sfx.click(); go(b.dataset.go); }
 });
-$('#btn-back').onclick = () => { sfx.click(); go('home'); };
+$('#btn-back').onclick = () => { sfx.click(); leaveRoom(); go('home'); };
 $('#btn-sound').onclick = () => { save.muted = !save.muted; sfx.muted = save.muted; persist(); refreshTop(); sfx.click(); };
 
 /* ---------- Campagne ---------- */
@@ -56,12 +58,12 @@ function renderCampaign() {
 }
 
 /* ---------- Partie rapide et duel ---------- */
-const quick = { world: 'bureau', level: 0 }, duel = { world: 'bureau' };
+const quick = { world: 'bureau', level: 0 }, duel = { world: 'bureau' }, online = { world: 'bureau' };
 function renderPicks(sel, state) {
   const box = $(sel); box.innerHTML = '';
-  if (!worldUnlocked(state.world)) state.world = 'bureau';
+  if (state === quick && !worldUnlocked(state.world)) state.world = 'bureau';
   WORLD_ORDER.forEach(id => {
-    const w = WORLDS[id], open = worldUnlocked(id) || state === duel;
+    const w = WORLDS[id], open = worldUnlocked(id) || state !== quick;
     const b = el('button', 'pick' + (state.world === id ? ' on' : ''), '<b>' + w.name + '</b>' + (open ? w.tagline : 'À débloquer dans la campagne.'));
     b.disabled = !open;
     b.onclick = () => { state.world = id; sfx.click(); renderPicks(sel, state); };
@@ -139,7 +141,7 @@ function launch(m) {
   if (matchMedia('(pointer: coarse)').matches && el2.requestFullscreen && !document.fullscreenElement) {
     el2.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
   }
-  const cfg = { world: m.world, players: m.players, onHud: updateHud, onEnd: endMatch };
+  const cfg = { world: m.world, players: m.players, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net };
   const begin = () => {
     if (!game) {
       game = new Phaser.Game({
@@ -159,6 +161,7 @@ function launch(m) {
 
 function backToMenu() {
   if (game) game.scene.stop('battle');
+  leaveRoom();
   $('#stage').hidden = true; $('#menus').hidden = false;
   go(match && match.kind === 'campaign' ? 'campaign' : 'home');
 }
@@ -199,15 +202,22 @@ function hold(btn, dir) {
 }
 hold($('#mv-l'), -1); hold($('#mv-r'), 1);
 $('#btn-fire').onclick = () => scene().fire();
-$('#btn-pause').onclick = () => { sfx.click(); game.scene.pause('battle'); $('#pause').hidden = false; };
+$('#btn-pause').onclick = () => { sfx.click(); if (match.kind !== 'online') game.scene.pause('battle'); $('#resume').textContent = match.kind === 'online' ? 'Continuer' : 'Reprendre'; $('#pause').hidden = false; };
 $('#resume').onclick = () => { sfx.click(); $('#pause').hidden = true; game.scene.resume('battle'); };
-$('#quit').onclick = () => { sfx.click(); backToMenu(); };
+$('#quit').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); backToMenu(); };
 
 /* ---------- Fin de partie ---------- */
 function endMatch(r) {
   const m = match, won = r.winner === 0, p = r.tanks[0];
   let title, text, gain = 0, stars = 0, next = 'Rejouer', nextFn = () => launch(m);
-  if (m.kind === 'duel') {
+  if (m.kind === 'online') {
+    const mine = r.winner === room.me;
+    title = r.winner < 0 ? 'Égalité' : mine ? 'Victoire' : 'Perdu';
+    text = r.winner < 0 ? 'Les deux tanks ont sauté en même temps.' : mine ? 'Tu as battu ' + r.tanks[1 - room.me].name + '.' : r.tanks[r.winner].name + ' gagne cette manche.';
+    gain = mine ? 20 : 5; save.coins += gain; persist();
+    next = 'Revanche';
+    nextFn = () => { sfx.click(); if (room.host) startRound(); else { room.net.send('rematch', {}); $('#res-next').textContent = 'En attente…'; $('#res-next').disabled = true; } };
+  } else if (m.kind === 'duel') {
     title = r.winner < 0 ? 'Égalité' : r.tanks[r.winner].name + ' gagne';
     text = 'Belle bataille. On remet ça ?';
   } else {
@@ -226,15 +236,92 @@ function endMatch(r) {
     }
     save.coins += gain; persist();
   }
-  if (m.kind === 'duel' || won) sfx.win(); else sfx.lose();
+  if (m.kind === 'duel' || (m.kind === 'online' ? r.winner === room.me : won)) sfx.win(); else sfx.lose();
   $('#res-title').textContent = title; $('#res-text').textContent = text;
   $('#res-stars').innerHTML = stars ? [1, 2, 3].map(i => '<span class="' + (i <= stars ? 'on' : '') + '">★</span>').join('') : '';
   $('#res-stars').hidden = !stars;
   $('#res-gain').textContent = gain ? '+' + gain + ' pièces' : ''; $('#res-gain').hidden = !gain;
-  $('#res-next').textContent = next; $('#res-next').onclick = nextFn;
+  $('#res-next').textContent = next; $('#res-next').onclick = nextFn; $('#res-next').disabled = false; $('#res-next').hidden = false;
   $('#result').hidden = false;
 }
-$('#res-menu').onclick = () => { sfx.click(); backToMenu(); };
+$('#res-menu').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); backToMenu(); };
+
+/* ---------- En ligne ---------- */
+let room = null;
+const ALL = WEAPONS.map(w => w.id);
+function leaveRoom() { if (room) { clearInterval(room.helloTimer); room.net.close(); room = null; } }
+function openOnline() {
+  leaveRoom();
+  $('#online-setup').hidden = false; $('#online-wait').hidden = true;
+  $('#on-name').value = save.name || '';
+  renderPicks('#online-worlds', online);
+}
+function myName() { const n = ($('#on-name').value || '').trim().slice(0, 12); save.name = n; persist(); return n; }
+function waitScreen(text, code, note) {
+  $('#online-setup').hidden = true; $('#online-wait').hidden = false;
+  $('#wait-text').textContent = text; $('#wait-code').textContent = code || ''; $('#wait-note').textContent = note || '';
+}
+async function enterRoom(code, host) {
+  const name = myName() || (host ? 'Joueur 1' : 'Joueur 2');
+  waitScreen('Connexion…', '', '');
+  let net;
+  try { net = await joinRoom(code); }
+  catch (e) { waitScreen('Connexion impossible', '', 'Vérifie ta connexion Internet, puis réessaie.'); return; }
+  if (current !== 'online') { net.close(); return; }
+  room = { net, code, host, me: host ? 0 : 1, name, color: save.color, world: online.world, started: false, peer: null };
+  net.onMessage = onRoomMessage;
+  net.onPeers = n => {
+    if (!room) return;
+    if (n < 2 && room.started) opponentLeft();
+  };
+  if (host) waitScreen('Donne ce code à ton adversaire', code, 'La partie démarre dès qu’il a rejoint.');
+  else {
+    waitScreen('Recherche de la partie ' + code + '…', '', 'Si rien ne se passe, vérifie le code avec l’autre joueur.');
+    const hello = () => { if (room && !room.started) room.net.send('hello', { name: room.name, color: room.color }); };
+    hello(); room.helloTimer = setInterval(hello, 1500);
+  }
+}
+function onRoomMessage(type, d) {
+  if (!room) return;
+  if (type === 'hello' && room.host) {
+    if (room.started) return;
+    room.peer = { name: d.name || 'Joueur 2', color: d.color === room.color ? otherColor(room.color) : d.color };
+    startRound();
+  } else if (type === 'start' && !room.host) {
+    clearInterval(room.helloTimer); room.started = true;
+    launchOnline(d);
+  } else if (type === 'rematch' && room.host) startRound();
+  else if (type === 'bye') opponentLeft();
+  else if (room.net.handler) room.net.handler(type, d);
+}
+function startRound() {
+  if (!room || !room.host || !room.peer) return;
+  room.started = true;
+  const d = { world: room.world, seed: Math.floor(Math.random() * 2147483647), players: [{ name: room.name, color: room.color }, room.peer] };
+  room.net.send('start', d);
+  launchOnline(d);
+}
+function launchOnline(d) {
+  room.net.handler = null;
+  launch({ kind: 'online', world: d.world, seed: d.seed, net: room.net,
+    players: d.players.map((p, i) => ({ name: p.name, color: p.color, ai: null, hp: 100, weapons: ALL, remote: i !== room.me })) });
+}
+function opponentLeft() {
+  if (!room || !room.started) return;
+  room.started = false;
+  if (game) game.scene.stop('battle');
+  $('#res-title').textContent = 'Partie interrompue'; $('#res-text').textContent = 'Ton adversaire a quitté la partie.';
+  $('#res-stars').hidden = true; $('#res-gain').hidden = true; $('#res-next').hidden = true; $('#pause').hidden = true;
+  $('#result').hidden = false;
+}
+$('#on-create').onclick = () => { sfx.click(); enterRoom(newCode(), true); };
+$('#on-join').onclick = () => {
+  const code = ($('#on-code').value || '').trim().toUpperCase();
+  if (code.length !== 4) { $('#on-code').focus(); return; }
+  sfx.click(); enterRoom(code, false);
+};
+$('#on-cancel').onclick = () => { sfx.click(); openOnline(); };
+addEventListener('pagehide', () => { if (room) { room.net.send('bye', {}); room.net.close(); } });
 
 // Petit accès pour les tests automatiques.
 window.__tp = { get scene() { return scene && scene(); }, save, go, launch: { startCampaign, startQuick, startDuel } };

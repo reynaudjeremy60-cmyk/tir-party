@@ -33,6 +33,7 @@
       <button class="btn big yellow" data-go="campaign">Campagne</button>
       <button class="btn big" data-go="quick">Partie rapide</button>
       <button class="btn big" data-go="duel">Duel à 2</button>
+      <button class="btn big sky" data-go="online">En ligne</button>
       <button class="btn big mint" data-go="garage">Garage</button>
     </nav>
   </section>
@@ -56,6 +57,31 @@
     <p class="hint">Chacun son tour. Mêmes armes et mêmes points de vie pour les deux joueurs.</p>
     <div class="pick-row" id="duel-worlds"></div>
     <button class="btn big yellow" id="duel-play">Lancer le duel</button>
+  </section>
+
+  <section class="screen" id="s-online" hidden>
+    <h2>Jouer en ligne à deux</h2>
+    <div class="online" id="online-setup">
+      <div class="panel">
+        <h3>Ton prénom</h3>
+        <input class="field" id="on-name" maxlength="12" autocomplete="off" placeholder="Prénom">
+        <h3>Créer une partie</h3>
+        <div class="pick-row small" id="online-worlds"></div>
+        <button class="btn big yellow" id="on-create">Créer la partie</button>
+      </div>
+      <div class="panel">
+        <h3>Rejoindre une partie</h3>
+        <p class="note">Tape le code affiché sur l’écran de l’autre joueur.</p>
+        <input class="field code" id="on-code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE">
+        <button class="btn big mint" id="on-join">Rejoindre</button>
+      </div>
+    </div>
+    <div class="panel waiting" id="online-wait" hidden>
+      <p id="wait-text"></p>
+      <div class="bigcode" id="wait-code"></div>
+      <p class="note" id="wait-note"></p>
+      <button class="btn" id="on-cancel">Annuler</button>
+    </div>
   </section>
 
   <section class="screen" id="s-garage" hidden>

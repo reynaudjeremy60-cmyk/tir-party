@@ -45,7 +45,7 @@ export const WORLD_ORDER = ['bureau', 'lit'];
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';
-const fresh = () => ({ coins: 0, owned: ['bille'], up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false });
+const fresh = () => ({ coins: 0, owned: ['bille'], up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false, name: '' });
 export let save = fresh();
 export function loadSave() {
   try { const raw = localStorage.getItem(KEY); if (raw) save = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* stockage indisponible */ }

@@ -3,6 +3,7 @@
 Duel d'artillerie au tour par tour entre tanks-jouets, dans une chambre d'enfant. Jouable sur téléphone, tablette et ordinateur.
 
 - Campagne contre l'ordinateur (2 mondes, 8 niveaux), partie rapide, duel à 2 sur le même écran
+- Duel en ligne à deux, avec un code de partie (Supabase Realtime, aucune donnée enregistrée)
 - 6 armes à débloquer, 3 améliorations, progression sauvegardée sur l'appareil
 - Site statique, sans étape de build : Phaser 4 (dans `vendor/`), tout le reste en JavaScript natif
 

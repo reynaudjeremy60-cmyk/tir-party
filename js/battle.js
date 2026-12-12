@@ -123,6 +123,11 @@ function simulate(w, x, y, angle, power, owner, env) {
   }
   return booms;
 }
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const local = t => !!t && t.ai == null && !t.remote;
 const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 0.58;
 
 /* ---------- Scène ---------- */
@@ -143,7 +148,7 @@ export class BattleScene extends Phaser.Scene {
     this.tanks = cfg.players.map((pl, i) => {
       const s = (pl.scale || 1) * 1.18, x = world.spawns[i];
       const t = {
-        idx: i, name: pl.name, color: pl.color, ai: pl.ai, scale: s, x, y: this.terrain.groundY(x, 0), drawY: 0,
+        idx: i, name: pl.name, color: pl.color, ai: pl.ai, remote: !!pl.remote, scale: s, x, y: this.terrain.groundY(x, 0), drawY: 0,
         hp: pl.hp, maxHp: pl.hp, dmgMul: pl.dmgMul || 1, fuelMax: 150 * (pl.fuel || 1), fuel: 0,
         angle: i === 0 ? -0.9 : -Math.PI + 0.9, power: 0.6, facing: i === 0 ? 1 : -1, alive: true, tilt: 0,
         weapons: pl.weapons.map(id => ({ id, ammo: weaponById(id).ammo })), weapon: 'bille', dealt: 0
@@ -168,6 +173,9 @@ export class BattleScene extends Phaser.Scene {
 
     this.projs = []; this.turn = -1; this.state = 'intro'; this.wind = 0; this.moveDir = 0; this.message = '';
     this.dragging = false; this.timeLeft = TURN_TIME; this.acc = 0; this.over = false; this.firstShot = true;
+    this.rand = cfg.seed != null ? mulberry(cfg.seed) : Math.random;
+    this.net = cfg.net || null; this.turnCount = 0; this.fires = {}; this.results = {}; this.dives = {}; this.aimClock = 0; this.awaiting = false;
+    if (this.net) this.net.handler = (type, d) => this.onNet(type, d);
 
     this.input.on('pointerdown', p => this.onPointer(p, true));
     this.input.on('pointermove', p => { if (p.isDown) this.onPointer(p, false); });
@@ -198,22 +206,47 @@ export class BattleScene extends Phaser.Scene {
     if (this.over) return;
     this.turn = (this.turn + 1) % this.tanks.length;
     const t = this.cur;
-    this.wind = Math.round((Math.random() * 2 - 1) * this.world.windMax * 100) / 100;
+    this.turnCount++;
+    this.wind = Math.round((this.rand() * 2 - 1) * this.world.windMax * 100) / 100;
     t.fuel = t.fuelMax; this.timeLeft = TURN_TIME; this.moveDir = 0; this.dragging = false;
     if (!t.weapons.find(w => w.id === t.weapon && w.ammo > 0)) t.weapon = 'bille';
     this.state = 'aim';
     if (t.ai != null) { this.message = t.name + ' réfléchit…'; this.aiTurn(t); }
+    else if (t.remote) this.message = 'Au tour de ' + t.name;
     else this.message = this.firstShot ? 'Glisse ton doigt pour viser, puis appuie sur Tirer' : 'À toi, ' + t.name;
     this.pushHud();
+    if (t.remote && this.fires[this.turnCount]) this.remoteFire(this.fires[this.turnCount]);
+  }
+
+  /* --- Partie en ligne --- */
+  onNet(type, d) {
+    if (this.over || !d) return;
+    if (type === 'aim') {
+      const t = this.cur;
+      if (this.state === 'aim' && t && t.remote && d.n === this.turnCount) { t.x = d.x; t.y = d.y; t.angle = d.a; t.power = d.p; t.weapon = d.w; t.facing = d.f; }
+    } else if (type === 'fire') {
+      this.fires[d.n] = d;
+      if (this.state === 'aim' && this.cur && this.cur.remote && d.n === this.turnCount) this.remoteFire(d);
+    } else if (type === 'dive') this.dives[d.n] = d.t;
+    else if (type === 'result') {
+      this.results[d.n] = d;
+      if (this.awaiting && d.n === this.turnCount) { this.awaiting = false; this.resolve(); }
+    }
+  }
+  remoteFire(d) {
+    const t = this.cur;
+    t.x = d.x; t.y = d.y; t.drawY = d.y; t.angle = d.a; t.power = d.p; t.weapon = d.w; t.facing = d.f;
+    this.placeTank(t, true);
+    this.fire(true);
   }
 
   onPointer(p, down) {
     if (this.state === 'flying' && down) {
-      const av = this.projs.find(q => q.w.dive && !q.dived && this.tanks[q.owner].ai == null);
-      if (av) { dive(av); sfx.bounce(); }
+      const av = this.projs.find(q => q.w.dive && !q.dived && local(this.tanks[q.owner]));
+      if (av) { dive(av); sfx.bounce(); if (this.net) this.net.send('dive', { n: this.turnCount, t: av.t }); }
       return;
     }
-    if (this.state !== 'aim' || this.cur.ai != null) return;
+    if (this.state !== 'aim' || !local(this.cur)) return;
     if (down) this.dragging = true;
     if (!this.dragging) return;
     const t = this.cur, pv = this.pivot(t);
@@ -226,14 +259,16 @@ export class BattleScene extends Phaser.Scene {
 
   selectWeapon(id) {
     const t = this.cur;
-    if (this.state !== 'aim' || !t || t.ai != null) return;
+    if (this.state !== 'aim' || !local(t)) return;
     const w = t.weapons.find(x => x.id === id);
     if (w && w.ammo > 0) { t.weapon = id; sfx.click(); this.pushHud(); }
   }
   setMove(dir) { this.moveDir = dir; }
 
-  fire() {
+  fire(fromNet) {
     if (this.state !== 'aim') return;
+    if (this.cur.remote && fromNet !== true) return;
+    if (this.net && !this.cur.remote) { const c = this.cur; this.net.send('fire', { n: this.turnCount, x: c.x, y: c.y, a: c.angle, p: c.power, w: c.weapon, f: c.facing }); }
     const t = this.cur, slot = t.weapons.find(w => w.id === t.weapon), w = weaponById(t.weapon);
     if (!slot || slot.ammo <= 0) return;
     slot.ammo--; this.firstShot = false;
@@ -243,7 +278,7 @@ export class BattleScene extends Phaser.Scene {
     sfx.shoot();
     this.tweens.add({ targets: t.barrel, scaleX: 0.4 * t.scale * 0.75, duration: 70, yoyo: true });
     this.state = 'flying'; this.moveDir = 0;
-    this.message = w.dive && t.ai == null ? 'Touche l’écran pour faire piquer l’avion' : '';
+    this.message = w.dive && local(t) ? 'Touche l’écran pour faire piquer l’avion' : '';
     this.pushHud();
   }
 
@@ -326,7 +361,19 @@ export class BattleScene extends Phaser.Scene {
 
   resolve() {
     this.state = 'resolve'; this.message = '';
+    const shooter = this.cur, n = this.turnCount;
     for (const t of this.tanks) if (t.alive) t.y = this.terrain.groundY(t.x, t.y - 30);
+    if (this.net && shooter.remote) {
+      // le tireur fait foi : on attend son résultat, puis on s'aligne dessus
+      const r = this.results[n];
+      if (!r && !this.gaveUp) {
+        this.awaiting = true; this.pushHud();
+        this.time.delayedCall(8000, () => { if (this.awaiting && this.turnCount === n) { this.awaiting = false; this.gaveUp = true; this.resolve(); } });
+        return;
+      }
+      this.gaveUp = false;
+      if (r) r.tanks.forEach((k, i) => { const t = this.tanks[i]; if (t.alive) { t.x = k.x; t.y = k.y; t.hp = k.hp; } });
+    } else if (this.net) this.net.send('result', { n, tanks: this.tanks.map(k => ({ x: k.x, y: k.y, hp: k.hp })) });
     const dead = this.tanks.filter(t => t.alive && t.hp <= 0);
     for (const t of dead) {
       t.alive = false;
@@ -345,8 +392,9 @@ export class BattleScene extends Phaser.Scene {
   /* --- Boucle --- */
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000;
-    if (this.state === 'aim' && this.cur && this.cur.ai == null) {
+    if (this.state === 'aim' && local(this.cur)) {
       const t = this.cur;
+      if (this.net) { this.aimClock += dt; if (this.aimClock > 0.1) { this.aimClock = 0; this.net.send('aim', { n: this.turnCount, x: t.x, y: t.y, a: t.angle, p: t.power, w: t.weapon, f: t.facing }); } }
       if (this.moveDir && t.fuel > 0) {
         const step = 95 * dt, nx = Phaser.Math.Clamp(t.x + this.moveDir * step, 34, W - 34);
         const other = this.tanks.find(o => o !== t && o.alive);
@@ -364,6 +412,7 @@ export class BattleScene extends Phaser.Scene {
         const next = [];
         for (const p of this.projs) {
           if (this.tanks[p.owner].ai != null && p.w.dive) env.autoDiveX = tankCenter(this.tanks.find(o => o.idx !== p.owner)).x; else env.autoDiveX = null;
+          if (p.w.dive && !p.dived && this.tanks[p.owner].remote && this.dives[this.turnCount] != null && p.t >= this.dives[this.turnCount]) dive(p);
           const ev = stepProj(p, env);
           if (ev === 'boom') { this.explode(p); p.sprite.destroy(); }
           else if (ev === 'out') p.sprite.destroy();
@@ -401,7 +450,7 @@ export class BattleScene extends Phaser.Scene {
     this.arrow.setVisible(!!show);
     if (!show) return;
     this.arrow.setPosition(t.x, t.drawY - 112 * t.scale);
-    if (t.ai != null) return;
+    if (!local(t)) return;
     // trajectoire en pointillés (début du tir seulement, pour garder du défi)
     const m = this.muzzle(t), p = newProj(weaponById(t.weapon), m.x, m.y, t.angle, t.power, t.idx), env = this.env();
     for (let i = 1; i <= 96; i++) {
@@ -416,7 +465,7 @@ export class BattleScene extends Phaser.Scene {
     const t = this.cur;
     this.cfg.onHud({
       state: this.state, turn: this.turn, wind: this.wind, windMax: this.world.windMax, message: this.message,
-      timeLeft: Math.max(0, Math.ceil(this.timeLeft)), human: !!t && t.ai == null && this.state === 'aim',
+      timeLeft: Math.max(0, Math.ceil(this.timeLeft)), human: local(t) && this.state === 'aim',
       tanks: this.tanks.map(k => ({ name: k.name, hp: k.hp, maxHp: k.maxHp, color: k.color })),
       weapon: t ? t.weapon : null, weapons: t ? t.weapons : [], fuel: t ? t.fuel / t.fuelMax : 0, power: t ? t.power : 0
     });

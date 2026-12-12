@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#3558C0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tir Party</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="rotate"><div class="rotate-box"><div class="rotate-phone"></div><p>Tourne ton téléphone pour jouer</p></div></div>
+
+<main id="menus">
+  <header class="topbar">
+    <button class="chip back" id="btn-back" hidden>Retour</button>
+    <span class="spacer"></span>
+    <span class="chip coins" aria-label="Pièces"><i class="coin"></i><b id="coins">0</b></span>
+    <button class="chip" id="btn-sound" aria-pressed="true">Son activé</button>
+  </header>
+
+  <section class="screen" id="s-home">
+    <div class="home-title">
+      <h1>Tir Party</h1>
+      <p class="tagline">La guerre des jouets a commencé dans la chambre.</p>
+    </div>
+    <img id="hero-tank" alt="">
+    <nav class="home-nav">
+      <button class="btn big yellow" data-go="campaign">Campagne</button>
+      <button class="btn big" data-go="quick">Partie rapide</button>
+      <button class="btn big" data-go="duel">Duel à 2</button>
+      <button class="btn big mint" data-go="garage">Garage</button>
+    </nav>
+  </section>
+
+  <section class="screen" id="s-campaign" hidden>
+    <h2>Campagne</h2>
+    <div class="worlds" id="campaign-worlds"></div>
+  </section>
+
+  <section class="screen" id="s-quick" hidden>
+    <h2>Partie rapide contre l’ordi</h2>
+    <div class="pick-row" id="quick-worlds"></div>
+    <div class="seg" id="quick-level">
+      <button data-v="0" class="on">Facile</button><button data-v="1">Normal</button><button data-v="2">Difficile</button>
+    </div>
+    <button class="btn big yellow" id="quick-play">Lancer la partie</button>
+  </section>
+
+  <section class="screen" id="s-duel" hidden>
+    <h2>Duel à 2 sur le même écran</h2>
+    <p class="hint">Chacun son tour. Mêmes armes et mêmes points de vie pour les deux joueurs.</p>
+    <div class="pick-row" id="duel-worlds"></div>
+    <button class="btn big yellow" id="duel-play">Lancer le duel</button>
+  </section>
+
+  <section class="screen" id="s-garage" hidden>
+    <h2>Garage</h2>
+    <div class="garage">
+      <div class="panel">
+        <h3>Armes</h3>
+        <ul class="list" id="shop-weapons"></ul>
+      </div>
+      <div class="panel">
+        <h3>Améliorations</h3>
+        <ul class="list" id="shop-upgrades"></ul>
+        <h3>Couleur du tank</h3>
+        <div class="swatches" id="shop-colors"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="stage" hidden>
+  <div id="game"></div>
+  <div id="hud">
+    <div class="hud-top">
+      <div class="pl" id="pl0"><span class="pl-name"></span><div class="hp"><i></i></div><span class="pl-hp"></span></div>
+      <div class="mid">
+        <div class="wind"><span>Vent</span><div class="wind-bar"><i id="wind-fill"></i></div></div>
+        <div class="timer" id="timer">30</div>
+      </div>
+      <div class="pl right" id="pl1"><span class="pl-name"></span><div class="hp"><i></i></div><span class="pl-hp"></span></div>
+      <button class="hud-btn" id="btn-pause" aria-label="Pause">II</button>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="hud-bottom" id="controls">
+      <div class="move">
+        <button class="hud-btn round" id="mv-l" aria-label="Reculer">◀</button>
+        <div class="fuel"><i id="fuel-fill"></i><span>Carburant</span></div>
+        <button class="hud-btn round" id="mv-r" aria-label="Avancer">▶</button>
+      </div>
+      <div class="weapons" id="weapons"></div>
+      <button class="fire" id="btn-fire">Tirer</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="pause" hidden>
+    <div class="card">
+      <h2>Pause</h2>
+      <button class="btn big yellow" id="resume">Reprendre</button>
+      <button class="btn big" id="quit">Quitter la partie</button>
+    </div>
+  </div>
+  <div class="overlay" id="result" hidden>
+    <div class="card">
+      <h2 id="res-title"></h2>
+      <div class="stars" id="res-stars"></div>
+      <p id="res-text"></p>
+      <p class="gain" id="res-gain"></p>
+      <div class="row">
+        <button class="btn big yellow" id="res-next"></button>
+        <button class="btn big" id="res-menu">Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/phaser.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

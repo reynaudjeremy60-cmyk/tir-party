@@ -1,0 +1,11 @@
+{
+  "name": "Tir Party",
+  "short_name": "Tir Party",
+  "description": "Duel d'artillerie entre tanks-jouets dans une chambre.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#3558C0",
+  "theme_color": "#3558C0",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

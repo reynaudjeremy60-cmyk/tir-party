@@ -3,7 +3,7 @@
 export const INK = '#171C3A';
 export const hex = color => color.replace('#', '').toUpperCase();
 export const projUrl = id => 'assets/p-' + id + '.png';
-export const PROJ_IDS = ['bille', 'flechette', 'ballon', 'petard', 'lego', 'avion', 'fusee', 'confettis', 'ressort', 'reveil', 'de', 'teleport', 'marteau', 'caisse-soin', 'caisse-armes'];
+export const PROJ_IDS = ['bille', 'flechette', 'ballon', 'petard', 'lego', 'avion', 'fusee', 'confettis', 'ressort', 'reveil', 'de', 'teleport', 'marteau', 'caisse-soin', 'caisse-armes', 'pistolet', 'seche', 'aimant', 'puante', 'bowling', 'feu', 'dico', 'goutte', 'etincelle'];
 export const toyUrl = id => 'assets/toy-' + id + '.png';
 
 function img(scene, key, url) { if (!scene.textures.exists(key)) scene.load.image(key, url); }

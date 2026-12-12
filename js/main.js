@@ -171,7 +171,7 @@ function launch(m) {
   if (matchMedia('(pointer: coarse)').matches && root.requestFullscreen && !document.fullscreenElement) {
     root.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
   }
-  const cfg = { world: m.world, teams: m.teams, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net };
+  const cfg = { world: m.world, teams: m.teams, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net, allWeapons: ALL };
   const begin = () => {
     if (!game) {
       game = new Phaser.Game({
@@ -254,7 +254,7 @@ $('#quit').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); ba
 /* ---------- Fin de partie ---------- */
 function endMatch(r) {
   const m = match, won = r.winner === 0, mine = r.teams[0];
-  let title, text, gain = 0, stars = 0, next = 'Rejouer', nextFn = () => launch(m);
+  let title, text, gain = 0, stars = 0, prize = null, next = 'Rejouer', nextFn = () => launch(m);
   if (m.kind === 'online') {
     const ok = r.winner === room.me;
     title = r.winner < 0 ? 'Égalité' : ok ? 'Victoire' : 'Perdu';
@@ -279,6 +279,12 @@ function endMatch(r) {
       if (m.stage + 1 < stages.length) { next = 'Niveau suivant'; nextFn = () => startCampaign(m.chapter, m.stage + 1); }
       else { const wi = WORLD_ORDER.indexOf(m.chapter); if (wi + 1 < WORLD_ORDER.length) { next = 'Monde suivant'; nextFn = () => startCampaign(WORLD_ORDER[wi + 1], 0); text += ' Un nouveau monde s’ouvre.'; } }
     }
+    // une arme à gagner : toujours en campagne, de temps en temps en partie rapide
+    const locked = WEAPONS.filter(w => !save.owned.includes(w.id)).sort((a, b) => a.price - b.price);
+    if (won && locked.length && (m.kind === 'campaign' || Math.random() < 0.4)) {
+      prize = locked[Math.floor(Math.random() * Math.min(3, locked.length))];
+      save.owned.push(prize.id);
+    }
     save.coins += gain; persist();
   }
   if (m.kind === 'duel' || (m.kind === 'online' ? r.winner === room.me : won)) sfx.win(); else sfx.lose();
@@ -286,6 +292,7 @@ function endMatch(r) {
   $('#res-stars').innerHTML = stars ? [1, 2, 3].map(i => '<span class="' + (i <= stars ? 'on' : '') + '">★</span>').join('') : '';
   $('#res-stars').hidden = !stars;
   $('#res-gain').textContent = gain ? '+' + gain + ' pièces' : ''; $('#res-gain').hidden = !gain;
+  $('#res-prize').hidden = !prize; if (prize) $('#res-prize').innerHTML = '<img src="' + projUrl(prize.id) + '" alt=""><span>Arme gagnée<b>' + prize.name + '</b></span>';
   $('#res-next').textContent = next; $('#res-next').onclick = nextFn; $('#res-next').disabled = false; $('#res-next').hidden = false;
   $('#picker').hidden = true; $('#result').hidden = false;
 }
@@ -354,7 +361,7 @@ function opponentLeft() {
   room.started = false;
   if (game) game.scene.stop('battle');
   $('#res-title').textContent = 'Partie interrompue'; $('#res-text').textContent = 'Ton adversaire a quitté la partie.';
-  $('#res-stars').hidden = true; $('#res-gain').hidden = true; $('#res-next').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
+  $('#res-stars').hidden = true; $('#res-gain').hidden = true; $('#res-prize').hidden = true; $('#res-next').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
   $('#result').hidden = false;
 }
 $('#on-create').onclick = () => { sfx.click(); enterRoom(newCode(), true); };

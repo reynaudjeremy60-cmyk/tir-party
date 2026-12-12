@@ -1,8 +1,8 @@
 // Scène de combat : équipes de jouets, terrain destructible, physique des projectiles, tours de jeu, IA et jeu en ligne.
 /* global Phaser */
-import { W, H, WORLDS, weaponById, toyById } from './data.js?v=13';
-import * as Art from './art.js?v=13';
-import { sfx } from './sfx.js?v=13';
+import { W, H, WORLDS, weaponById, toyById } from './data.js?v=14';
+import * as Art from './art.js?v=14';
+import { sfx } from './sfx.js?v=14';
 
 const G = 900, DT = 1 / 120, GAP = 64, CHUNK = 1024;
 let VMAX = 1050;      // vitesse de tir maximale, plus grande sur les grandes cartes
@@ -483,6 +483,8 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     u.x = nx; u.y = ny;
+    let wl = this.world.water;
+    if (wl && u.y > wl.y && wl.x.some(r => u.x > r[0] && u.x < r[1])) { wl = wl.y; this.fxWater.explode(46, u.x, wl); sfx.splash(); u.hp = 0; u.air = false; u.out = true; return; }
     if (u.x < -50 || u.x > this.ww + 50 || u.y > this.wh + 70) { u.hp = 0; u.air = false; u.out = true; }
   }
   jump() {

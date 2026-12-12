@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=13';
-import { BattleScene } from './battle.js?v=13';
-import { toyUrl, projUrl } from './art.js?v=13';
-import { sfx } from './sfx.js?v=13';
-import { joinRoom, newCode } from './net.js?v=13';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=14';
+import { BattleScene } from './battle.js?v=14';
+import { toyUrl, projUrl } from './art.js?v=14';
+import { sfx } from './sfx.js?v=14';
+import { joinRoom, newCode } from './net.js?v=14';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -17,6 +17,7 @@ loadSave();
 save.team = save.team.filter(id => save.toys.includes(id)).slice(0, TEAM_SIZE);
 for (const t of TOYS) { if (save.team.length >= TEAM_SIZE) break; if (save.toys.includes(t.id) && !save.team.includes(t.id)) save.team.push(t.id); }
 sfx.muted = save.muted;
+sfx.setMusic(save.music !== false); sfx.music('menu');
 
 /* ---------- Navigation ---------- */
 let current = 'home';
@@ -35,6 +36,7 @@ function go(name) {
 function refreshTop() {
   $('#coins').textContent = save.coins;
   const b = $('#btn-sound'); b.textContent = save.muted ? 'Son coupé' : 'Son activé'; b.setAttribute('aria-pressed', String(!save.muted));
+  $$('.js-music').forEach(m => { m.textContent = save.music !== false ? 'Musique activée' : 'Musique coupée'; m.setAttribute('aria-pressed', String(save.music !== false)); });
   const order = [save.team[1], save.team[0], save.team[2]].filter(Boolean);
   $('#hero-team').innerHTML = order.map(id => '<img src="' + toyUrl(id) + '" alt="">').join('');
 }
@@ -44,6 +46,8 @@ document.addEventListener('click', e => {
 });
 $('#btn-back').onclick = () => { sfx.click(); leaveRoom(); go('home'); };
 $('#btn-sound').onclick = () => { save.muted = !save.muted; sfx.muted = save.muted; persist(); refreshTop(); sfx.click(); };
+
+$$('.js-music').forEach(m => { m.onclick = () => { save.music = save.music === false; sfx.setMusic(save.music); persist(); refreshTop(); sfx.click(); }; });
 
 /* ---------- Campagne ---------- */
 function renderCampaign() {
@@ -187,7 +191,7 @@ function startDuel() {
 }
 
 function launch(m) {
-  sfx.click();
+  sfx.click(); sfx.music('battle');
   match = m;
   $('#menus').hidden = true; $('#stage').hidden = false; $('#result').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
   if (matchMedia('(pointer: coarse)').matches) goFullscreen();
@@ -210,6 +214,7 @@ function launch(m) {
 }
 
 function backToMenu() {
+  sfx.music('menu');
   if (game) game.scene.stop('battle');
   leaveRoom();
   $('#stage').hidden = true; $('#menus').hidden = false;
@@ -281,6 +286,7 @@ $('#quit').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); ba
 
 /* ---------- Fin de partie ---------- */
 function endMatch(r) {
+  sfx.music(null);
   const m = match, won = r.winner === 0, mine = r.teams[0];
   let title, text, gain = 0, stars = 0, prize = null, goals = null, next = 'Rejouer', nextFn = () => launch(m);
   if (m.kind === 'online') {

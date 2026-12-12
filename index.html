@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tir Party">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 
@@ -26,8 +26,9 @@
     <span class="spacer"></span>
     <span class="chip coins" aria-label="Pièces"><i class="coin"></i><b id="coins">0</b></span>
     <button class="chip" id="btn-sound" aria-pressed="true">Son activé</button>
+    <button class="chip js-music" aria-pressed="true">Musique activée</button>
     <button class="chip" id="btn-full" hidden>Plein écran</button>
-    <span class="ver" id="ver">version 13</span>
+    <span class="ver" id="ver">version 14</span>
   </header>
 
   <section class="screen" id="s-home">
@@ -165,6 +166,7 @@
     <div class="card">
       <h2>Pause</h2>
       <button class="btn big yellow" id="resume">Reprendre</button>
+      <button class="btn big js-music" aria-pressed="true">Musique activée</button>
       <button class="btn big" id="quit">Quitter la partie</button>
     </div>
   </div>
@@ -185,6 +187,6 @@
 </div>
 
 <script src="vendor/phaser.min.js"></script>
-<script type="module" src="js/main.js?v=13"></script>
+<script type="module" src="js/main.js?v=14"></script>
 </body>
 </html>

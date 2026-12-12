@@ -57,21 +57,21 @@ export const COLORS = ['#35C2A1', '#FFC533', '#EF4B3F', '#4F8DF5', '#B06BE8', '#
 
 export const WORLDS = {
   chambre: { id: 'chambre', name: 'La chambre', tagline: 'Grande carte : du bureau jusqu’au lit, avec du vide entre les meubles.', windMax: 0.7, w: 3600, h: 1200, vmax: 1500, bgScale: 2 },
-  plage: { id: 'plage', name: 'La plage', tagline: 'Château de sable, bouée et ponton : attention à l’eau.', story: 'Les pirates ont pris le château de sable.', windMax: 1, w: 3600, h: 1200, vmax: 1500,
+  plage: { id: 'plage', name: 'La plage', tagline: 'Château de sable, bouée et ponton : attention à l’eau.', story: 'Les pirates ont pris le château de sable.', windMax: 1, w: 3600, h: 1200, vmax: 1500, bgScale: 2, water: { y: 880, x: [[1430, 1720], [2400, 3600]] },
     stages: [
       { name: 'Les Baigneurs', par: 9, ai: 1, hp: 90, toys: ['canard', 'lapin', 'cochon'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
       { name: 'Les Moussaillons', par: 10, ai: 1, hp: 100, toys: ['pirate', 'sirene', 'canard'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
       { name: 'Les Plongeurs', par: 10, ai: 2, hp: 100, toys: ['astronaute', 'robot', 'heros'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
       { name: 'Capitaine Barbe-Bleue', par: 12, ai: 2, hp: 80, toys: ['pirate', 'sirene', 'ninja'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'], boss: true, bossHp: 180 }
     ] },
-  bac: { id: 'bac', name: 'Le bac à sable', tagline: 'Camion-benne, tour de seaux et toboggan.', story: 'Qui sera le roi du bac à sable ?', windMax: 0.6, w: 3600, h: 1200, vmax: 1500,
+  bac: { id: 'bac', name: 'Le bac à sable', tagline: 'Camion-benne, tour de seaux et toboggan.', story: 'Qui sera le roi du bac à sable ?', windMax: 0.6, w: 3600, h: 1200, vmax: 1500, bgScale: 2,
     stages: [
       { name: 'Les Bâtisseurs', par: 9, ai: 1, hp: 90, toys: ['briques', 'robotbriques', 'soldatvert'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
       { name: 'Les Camionneurs', par: 10, ai: 1, hp: 100, toys: ['char', 'commando', 'robot'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
       { name: 'Les Farceurs', par: 11, ai: 2, hp: 80, toys: ['lapin', 'canard', 'poule', 'cochon'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
       { name: 'Roi du Sable', par: 12, ai: 2, hp: 80, toys: ['trex', 'triceratops', 'stegosaure'], weapons: ['bille', 'teleport', 'petard', 'lego', 'avion', 'fusee', 'de', 'marteau', 'seche', 'bowling'], boss: true, bossHp: 190 }
     ] },
-  jardin: { id: 'jardin', name: 'Le jardin', tagline: 'Nain de jardin, champignons et mare à traverser.', story: 'Un dragon s’est installé au fond du jardin.', windMax: 0.8, w: 3600, h: 1200, vmax: 1500,
+  jardin: { id: 'jardin', name: 'Le jardin', tagline: 'Nain de jardin, champignons et mare à traverser.', story: 'Un dragon s’est installé au fond du jardin.', windMax: 0.8, w: 3600, h: 1200, vmax: 1500, water: { y: 960, x: [[1320, 2080]] },
     stages: [
       { name: 'Les Fermiers', par: 10, ai: 1, hp: 100, toys: ['vache', 'cheval', 'mouton'], weapons: ['bille', 'teleport', 'flechette', 'ballon', 'fusee', 'marteau', 'seche'] },
       { name: 'Les Chevaliers', par: 10, ai: 2, hp: 100, toys: ['chevalier', 'princesse', 'licorne'], weapons: ['bille', 'teleport', 'flechette', 'petard', 'fusee', 'de', 'marteau', 'seche', 'bowling'] },
@@ -97,8 +97,8 @@ export const WORLDS = {
     ]
   }
 };
-export const WORLD_ORDER = ['bureau', 'lit'];            // chapitres de la campagne
-export const MAP_ORDER = ['chambre', 'bureau', 'lit'];   // cartes proposées en partie libre
+export const WORLD_ORDER = ['bureau', 'lit', 'plage', 'bac', 'jardin'];            // chapitres de la campagne
+export const MAP_ORDER = ['chambre', 'plage', 'bac', 'jardin', 'bureau', 'lit'];   // cartes proposées en partie libre
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';

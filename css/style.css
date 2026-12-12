@@ -291,3 +291,10 @@ h2 { -webkit-text-stroke: 0; color: #fff; text-shadow: 0 3px 0 rgba(8, 10, 40, .
 .toy small { display: block; font-size: 11px; font-weight: 600; color: #4A5180; }
 .toybox { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
 #hero-team img { width: min(19vw, 40vh); margin: 0 -3.4vw; } #hero-team img:nth-child(2) { width: min(23vw, 48vh); }
+
+.sizerow { display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 800; font-size: 17px; text-shadow: 0 2px 6px rgba(8, 10, 40, .8); }
+.panel .sizerow { color: var(--ink); text-shadow: none; }
+.size-seg button { padding: 6px 18px; }
+.hud-btn.jump { font-size: 1.7cqw; --c: #6FE3C8; --d: #1C8C73; }
+.slots { flex-wrap: nowrap; } .slots button:nth-child(4) { opacity: .8; }
+.screen { gap: 10px; }

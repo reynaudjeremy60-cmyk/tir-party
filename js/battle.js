@@ -26,25 +26,24 @@ class Terrain {
   }
   solid(x, y) {
     x |= 0; y |= 0;
-    if (x < 0 || x >= W || y < 0) return false;
-    if (y >= BED) return true;
+    if (x < 0 || x >= W || y < 0 || y >= H) return false;
     return this.mask[y * W + x] === 1;
   }
   groundY(x, from) {
     x = Math.max(0, Math.min(W - 1, x | 0));
-    for (let y = Math.max(0, from | 0); y < BED; y++) if (this.mask[y * W + x]) return y;
-    return BED;
+    for (let y = Math.max(0, from | 0); y < H; y++) if (this.mask[y * W + x]) return y;
+    return H + 400;
   }
   carve(cx, cy, r) {
     const c = this.ctx;
-    c.save(); c.beginPath(); c.rect(0, 0, W, BED - 2); c.clip();
+    c.save();
     c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(35,22,30,0.5)';
     c.beginPath(); c.arc(cx, cy, r + 8, 0, 7); c.fill();
     c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
     c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
     c.restore();
     const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r));
-    const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(BED - 3, Math.ceil(cy + r));
+    const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r) this.mask[y * W + x] = 0;
     }
@@ -174,7 +173,7 @@ export class BattleScene extends Phaser.Scene {
       const toy = tm.toys[row]; if (!toy) return;
       const k = toy.scale || 1, def = toyById(toy.id), team = this.teams[ti];
       const u = {
-        idx: this.units.length, team, toy: toy.id, name: toy.name || def.name, k, r: def.r * k, cy: def.cy * k, cy2: def.cy2 * k, top: def.top * k, mx: def.mx * k, my: def.my * k, quad: !!def.quad, kick: 0, walk: 0, x: 0, y: 0, drawY: 0,
+        idx: this.units.length, team, toy: toy.id, name: toy.name || def.name, k, r: def.r * k, cy: def.cy * k, cy2: def.cy2 * k, top: def.top * k, mx: def.mx * k, my: def.my * k, quad: !!def.quad, kick: 0, walk: 0, vx: 0, vy: 0, air: false, fresh: true, x: 0, y: 0, drawY: 0,
         hp: toy.hp, maxHp: toy.hp, alive: true, placed: false, facing: 1, angle: -0.9, power: 0.6, tilt: 0, shownHp: -1
       };
       u.ring = this.add.image(0, 0, 'ring').setTint(team.tint).setScale(u.r / 28).setDepth(3).setVisible(false);
@@ -204,7 +203,7 @@ export class BattleScene extends Phaser.Scene {
     this.dragging = false; this.timeLeft = TURN_TIME; this.acc = 0; this.over = false; this.firstShot = true; this.target = null; this.fuel = 0;
     this.rand = cfg.seed != null ? mulberry(cfg.seed) : Math.random;
     this.net = cfg.net || null; this.turnCount = 0; this.fires = {}; this.results = {}; this.dives = {}; this.places = {}; this.aimClock = 0; this.awaiting = false;
-    this.placeI = 0;
+    this.placeI = 0; this.uacc = 0; this.crates = [];
     if (this.net) this.net.handler = (type, d) => this.onNet(type, d);
 
     this.input.on('pointerdown', p => this.onPointer(p, 'down'));
@@ -249,7 +248,7 @@ export class BattleScene extends Phaser.Scene {
     const u = this.units[this.placeI];
     if (!u || u.placed) return;
     if (this.net && this.local(u.team)) this.net.send('place', { i: this.placeI, x });
-    u.x = x; u.y = this.terrain.groundY(x, 0); u.drawY = u.y - 260; u.placed = true;
+    u.x = x; u.y = Math.max(-60, this.terrain.groundY(x, 0) - 300); u.drawY = u.y; u.air = true; u.vx = 0; u.vy = 0; u.fresh = true; u.placed = true;
     u.facing = x < W / 2 ? 1 : -1; u.angle = u.facing > 0 ? -0.9 : -Math.PI + 0.9;
     u.body.setVisible(true); u.ring.setVisible(true); u.label.setVisible(true);
     sfx.bounce();
@@ -272,11 +271,67 @@ export class BattleScene extends Phaser.Scene {
     this.fuel = team.fuelMax; this.timeLeft = TURN_TIME; this.moveDir = 0; this.dragging = false; this.target = null;
     if (!team.weapons.find(w => w.id === team.weapon && w.ammo > 0)) team.weapon = 'bille';
     this.state = 'aim';
+    if (this.turnCount % 3 === 0 && this.crates.length < 3) this.dropCrate();
     if (team.ai != null) { this.message = u.name + ' réfléchit…'; this.aiTurn(u); }
     else if (team.remote) this.message = 'Au tour de ' + team.name;
     else this.message = this.firstShot ? 'Glisse ton doigt pour viser, puis appuie sur Tirer' : 'À toi de jouer avec ' + u.name;
     this.pushHud();
     if (team.remote && this.fires[this.turnCount]) this.remoteFire(this.fires[this.turnCount]);
+  }
+
+  /* --- Caisses surprises --- */
+  dropCrate() {
+    const x = 80 + this.rand() * (W - 160), type = this.rand() < 0.5 ? 'soin' : 'armes', y = this.terrain.groundY(x, 0);
+    if (y > H) return;
+    const sprite = this.add.image(x, -40, 'p-caisse-' + type).setScale(0.36).setDepth(4);
+    this.tweens.add({ targets: sprite, y: y - 14, duration: 700, ease: 'Bounce.easeOut' });
+    this.crates.push({ x, y, type, sprite });
+  }
+  checkCrates() {
+    for (const c of this.crates) {
+      const u = this.units.find(k => k.alive && k.placed && Math.abs(k.x - c.x) < 36 && Math.abs(k.y - c.y) < 50);
+      if (!u) continue;
+      c.taken = true; c.sprite.destroy(); sfx.coin(); this.fxStar.explode(18, c.x, c.y - 14);
+      if (c.type === 'soin') { u.hp = Math.min(Math.round(u.maxHp * 1.3), u.hp + 30); this.popText(u.x, u.y - u.top - 24, '+30', '#6FE3C8'); }
+      else {
+        const lim = u.team.weapons.filter(w => w.ammo !== Infinity);
+        if (lim.length) { const w = lim[Math.floor(this.rand() * lim.length)]; w.ammo++; this.popText(u.x, u.y - u.top - 24, '+1 ' + weaponById(w.id).name, '#FFC533', 26); }
+      }
+    }
+    this.crates = this.crates.filter(c => !c.taken);
+  }
+
+  /* --- Physique des jouets : recul, chutes, saut --- */
+  stepUnit(u) {
+    const ter = this.terrain;
+    if (!u.air) {
+      if (u === this.active && this.state === 'aim' && u.team.remote) return;      // piloté par l'adversaire
+      const gy = ter.groundY(u.x, u.y - 30);
+      if (gy > u.y + 4) { u.air = true; u.vx = 0; u.vy = 0; } else { u.y = gy; return; }
+    }
+    u.vy += G * DT;
+    let nx = u.x + u.vx * DT, ny = u.y + u.vy * DT;
+    if (u.vx && ter.solid(nx + Math.sign(u.vx) * u.r * 0.6, ny - u.cy)) { u.vx = -u.vx * 0.35; nx = u.x; }
+    if (u.vy < 0 && ter.solid(nx, ny - u.top * 0.8)) { u.vy = 0; ny = u.y; }
+    if (u.vy >= 0 && ter.solid(nx, ny)) {
+      const impact = u.vy;
+      u.x = nx; u.y = ter.groundY(nx, ny - 30);
+      if (impact > 560 && !u.fresh) {
+        let dmg = Math.round((impact - 560) / 12);
+        if (this.state === 'aim') dmg = Math.min(dmg, u.hp - 1);
+        if (dmg > 0) { u.hp = Math.max(0, u.hp - dmg); this.popText(u.x, u.y - u.top - 24, '-' + dmg, '#FF8FC7'); sfx.bounce(); }
+      }
+      if (impact > 320 && !u.bounced) { u.vy = -impact * 0.28; u.vx *= 0.5; u.bounced = true; u.y -= 2; }
+      else { u.air = false; u.vx = u.vy = 0; u.bounced = false; u.fresh = false; }
+      return;
+    }
+    u.x = nx; u.y = ny;
+    if (u.x < -50 || u.x > W + 50 || u.y > H + 70) { u.hp = 0; u.air = false; u.out = true; }
+  }
+  jump() {
+    const u = this.active;
+    if (this.state !== 'aim' || !this.local(this.team) || u.air || this.fuel < 30) return;
+    this.fuel -= 30; u.air = true; u.vy = -450; u.vx = u.facing * 210; u.y -= 3; sfx.bounce();
   }
 
   /* --- Partie en ligne --- */
@@ -298,7 +353,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
   applyAim(u, d) {
-    u.x = d.x; u.y = d.y; u.angle = d.a; u.power = d.p; u.facing = d.f; this.team.weapon = d.w;
+    u.x = d.x; u.y = d.y; u.air = false; u.vx = u.vy = 0; u.angle = d.a; u.power = d.p; u.facing = d.f; this.team.weapon = d.w;
     this.target = d.tx != null ? { x: d.tx, y: d.ty } : null;
   }
   aimData(u) { return { n: this.turnCount, x: u.x, y: u.y, a: u.angle, p: u.power, w: this.team.weapon, f: u.facing, tx: this.target ? this.target.x : null, ty: this.target ? this.target.y : null }; }
@@ -324,7 +379,7 @@ export class BattleScene extends Phaser.Scene {
     if (kind === 'up') { this.dragging = false; return; }
     if (!this.dragging || !p.isDown) return;
     const u = this.active, w = weaponById(this.team.weapon);
-    if (w.target) { this.target = { x: Phaser.Math.Clamp(p.x, 30, W - 30), y: Phaser.Math.Clamp(p.y, 20, BED - 10) }; u.facing = p.x >= u.x ? 1 : -1; return; }
+    if (w.target) { this.target = { x: Phaser.Math.Clamp(p.x, 30, W - 30), y: Phaser.Math.Clamp(p.y, 20, H - 40) }; u.facing = p.x >= u.x ? 1 : -1; return; }
     const c = this.mid(u);
     let a = Math.atan2(p.y - c.y, p.x - c.x);
     if (a > 0) a = a > Math.PI / 2 ? Math.PI : 0;       // on ne vise pas sous l'horizon
@@ -338,7 +393,7 @@ export class BattleScene extends Phaser.Scene {
     if (!slot || slot.ammo <= 0) return;
     this.team.weapon = id; this.target = null; sfx.click();
     const w = weaponById(id);
-    this.message = w.target ? 'Touche l’endroit visé, puis appuie sur Tirer' : w.drop ? 'Tirer pose le réveil à tes pieds : il explose après 3 secondes' : '';
+    this.message = w.target ? 'Touche l’endroit visé, puis appuie sur Tirer' : w.drop ? 'Tirer pose le réveil à tes pieds : il explose après 3 secondes' : w.melee ? 'Approche-toi d’un adversaire, puis appuie sur Tirer' : '';
     this.pushHud();
   }
   setMove(dir) { this.moveDir = dir; }
@@ -348,7 +403,8 @@ export class BattleScene extends Phaser.Scene {
     const team = this.team, u = this.active;
     if (team.remote && fromNet !== true) return;
     const slot = team.weapons.find(w => w.id === team.weapon), w = weaponById(team.weapon);
-    if (!slot || slot.ammo <= 0) return;
+    if (!slot || (slot.ammo <= 0 && fromNet !== true)) return;
+    if (u.air && fromNet !== true) return;
     if (w.target && !this.target) { this.message = 'Touche d’abord l’endroit visé'; return this.pushHud(); }
     if (this.net && !team.remote) this.net.send('fire', this.aimData(u));
     slot.ammo--; this.firstShot = false;
@@ -359,6 +415,19 @@ export class BattleScene extends Phaser.Scene {
       this.fxStar.explode(26, u.x, c.y);
       u.x = tx; u.y = this.terrain.solid(tx, ty) ? this.terrain.groundY(tx, 0) : this.terrain.groundY(tx, ty); u.drawY = u.y;
       this.fxStar.explode(26, u.x, u.y - u.cy); sfx.coin();
+    } else if (w.melee) {
+      const sw = this.add.image(u.x + u.facing * (u.r + 10), u.y - u.cy - 10, 'p-marteau').setScale(0.5).setDepth(7).setFlipX(u.facing < 0).setAngle(-70 * u.facing);
+      this.tweens.add({ targets: sw, angle: 60 * u.facing, duration: 160, ease: 'Cubic.easeIn', onComplete: () => this.time.delayedCall(120, () => sw.destroy()) });
+      sfx.shoot();
+      for (const o of this.units) {
+        const dx = (o.x - u.x) * u.facing;
+        if (o === u || !o.alive || dx < -10 || dx > u.r + o.r + 46 || Math.abs(o.y - u.y) > 70) continue;
+        const dmg = Math.round(w.dmg * team.dmgMul);
+        o.hp = Math.max(0, o.hp - dmg); if (o.team !== team) team.dealt += dmg;
+        o.air = true; o.vx = u.facing * 470; o.vy = -380; o.y -= 3; o.bounced = false;
+        this.popText(o.x, o.y - o.top - 24, '-' + dmg, '#FFC533'); this.fxBits.explode(10, o.x, o.y - o.cy); sfx.boom(false);
+        this.cameras.main.shake(140, 0.006);
+      }
     } else if (w.strike) {
       for (let i = 0; i < w.strike; i++) {
         this.spawn({ w, x: this.target.x + (i - (w.strike - 1) / 2) * 46, y: -30 - i * 26, vx: 0, vy: 260, t: 0.3, owner: u.idx, gm: 1, wm: w.wind });
@@ -461,19 +530,23 @@ export class BattleScene extends Phaser.Scene {
       const foe = u.team !== shooter.team;
       if (foe) shooter.team.dealt += dmg;
       this.popText(u.x, u.drawY - u.top - 24, '-' + dmg, foe ? '#FFC533' : '#FF8FC7');
+      let ix = u.x - x, iy = (u.y - u.cy) - y; const d = Math.hypot(ix, iy) || 1;
+      ix /= d; iy = iy / d - 0.7; const nrm = Math.hypot(ix, iy) || 1, pw = w.dmg * 10 * Math.max(0.25, 1 - d / (w.radius + u.r));
+      u.vx += ix / nrm * pw; u.vy += iy / nrm * pw; u.air = true; u.bounced = false; u.y -= 3;
       u.body.setTint(0xff6666); this.time.delayedCall(160, () => u.body.clearTint());
       this.tweens.add({ targets: u.body, scaleY: 0.5 * u.k * 0.82, duration: 80, yoyo: true });
     }
   }
-  popText(x, y, str, color) {
-    const tx = this.add.text(x, y, str, { fontFamily: '"Titan One", sans-serif', fontSize: '38px', color, stroke: Art.INK, strokeThickness: 7 }).setOrigin(0.5).setDepth(12);
+  popText(x, y, str, color, size = 38) {
+    const tx = this.add.text(x, y, str, { fontFamily: '"Titan One", sans-serif', fontSize: size + 'px', color, stroke: Art.INK, strokeThickness: 7 }).setOrigin(0.5).setDepth(12);
     this.tweens.add({ targets: tx, y: y - 60, alpha: { from: 1, to: 0 }, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => tx.destroy() });
   }
 
   resolve() {
     this.state = 'resolve'; this.message = '';
     const team = this.team, n = this.turnCount;
-    for (const u of this.units) if (u.alive) u.y = this.terrain.groundY(u.x, u.y - 30);
+    for (const c of this.crates) { const gy = this.terrain.groundY(c.x, c.y - 30); if (gy !== c.y) { c.y = gy; c.sprite.y = gy - 14; if (gy > H) { c.taken = true; c.sprite.destroy(); } } }
+    this.crates = this.crates.filter(c => !c.taken);
     if (this.net && team.remote) {
       // le tireur fait foi : on attend son résultat, puis on s'aligne dessus
       const r = this.results[n];
@@ -483,12 +556,12 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
       this.gaveUp = false;
-      if (r) r.units.forEach((k, i) => { const u = this.units[i]; if (u.alive) { u.x = k.x; u.y = k.y; u.hp = k.hp; } });
+      if (r) r.units.forEach((k, i) => { const u = this.units[i]; if (u.alive) { u.x = k.x; u.y = k.y; u.hp = k.hp; u.air = false; u.vx = u.vy = 0; } });
     } else if (this.net) this.net.send('result', { n, units: this.units.map(k => ({ x: k.x, y: k.y, hp: k.hp })) });
     const dead = this.units.filter(u => u.alive && u.hp <= 0);
     for (const u of dead) {
       u.alive = false;
-      this.fxBits.explode(40, u.x, u.drawY - 20); this.fxFire.explode(30, u.x, u.drawY - 20); sfx.boom(true);
+      if (!u.out) { this.fxBits.explode(40, u.x, u.drawY - 20); this.fxFire.explode(30, u.x, u.drawY - 20); sfx.boom(true); } else sfx.lose();
       u.ring.setVisible(false); u.label.setVisible(false); u.gun.setVisible(false); u.mount.setVisible(false);
       this.tweens.add({ targets: u.body, alpha: 0, angle: '+=140', y: '-=60', duration: 700 });
     }
@@ -506,16 +579,17 @@ export class BattleScene extends Phaser.Scene {
     if (this.state === 'aim' && this.local(this.team)) {
       const u = this.active;
       if (this.net) { this.aimClock += dt; if (this.aimClock > 0.1) { this.aimClock = 0; this.net.send('aim', this.aimData(u)); } }
-      if (this.moveDir && this.fuel > 0) {
+      if (this.moveDir && this.fuel > 0 && !u.air) {
         const step = 95 * dt, nx = Phaser.Math.Clamp(u.x + this.moveDir * step, 34, W - 34);
         const blocked = this.terrain.solid(nx, u.y - 22) || this.units.some(o => o !== u && o.alive && Math.abs(o.x - nx) < 44 && Math.abs(o.y - u.y) < 60 && Math.abs(o.x - nx) < Math.abs(o.x - u.x));
         if (!blocked && nx !== u.x) {
-          u.x = nx; u.y = this.terrain.groundY(nx, u.y - 22); this.fuel = Math.max(0, this.fuel - step); u.walk += dt * 16;
+          const gy = this.terrain.groundY(nx, u.y - 22);
+          u.x = nx; if (gy <= u.y + 10) u.y = gy; this.fuel = Math.max(0, this.fuel - step); u.walk += dt * 16;
           if (u.facing !== this.moveDir) { u.facing = this.moveDir; u.angle = -Math.PI - u.angle; }
         }
       }
       this.timeLeft -= dt;
-      if (this.timeLeft <= 0) { if (weaponById(this.team.weapon).target && !this.target) this.team.weapon = 'bille'; this.fire(); }
+      if (this.timeLeft <= 0 && !u.air) { const tw = weaponById(this.team.weapon); if ((tw.target && !this.target) || tw.melee) this.team.weapon = 'bille'; this.fire(); }
     }
     if (this.state === 'flying') {
       this.acc += dt;
@@ -542,11 +616,16 @@ export class BattleScene extends Phaser.Scene {
         if (['bille', 'petard', 'lego', 'confettis', 'ressort', 'de'].includes(p.w.id)) p.sprite.rotation += 0.2; else if (p.w.id === 'reveil') p.sprite.rotation = Math.sin(p.t * 40) * 0.12; else if (!p.rest) p.sprite.rotation = Math.atan2(p.vy, p.vx);
         if (!p.w.drop) this.fxTrail.emitParticleAt(p.x, p.y, 1);
       }
-      if (!this.projs.length) this.resolve();
+      if (!this.projs.length && !this.units.some(k => k.alive && k.placed && k.air)) this.resolve();
+    }
+    if (this.state !== 'over') {
+      this.uacc += dt;
+      while (this.uacc >= DT) { this.uacc -= DT; for (const u of this.units) if (u.alive && u.placed) this.stepUnit(u); }
+      if (this.crates.length) this.checkCrates();
     }
     for (const u of this.units) {
       if (!u.alive || !u.placed) continue;
-      u.drawY = u.drawY < u.y ? Math.min(u.y, u.drawY + 620 * dt) : u.y;
+      u.drawY = u.y;
       const yl = this.terrain.groundY(u.x - 14, u.y - 30), yr = this.terrain.groundY(u.x + 14, u.y - 30);
       u.tilt = Phaser.Math.Clamp(Math.atan2(yr - yl, 28), -0.5, 0.5) * 0.45;
       // petite vie : respiration, dandinement en marchant, corps qui se penche avec la visée
@@ -558,7 +637,7 @@ export class BattleScene extends Phaser.Scene {
       const breathe = 1 + 0.018 * Math.sin(time / 380 + u.idx * 1.7);
       u.body.setPosition(u.x, u.drawY + 5 - hop).setRotation(u.tilt + sway + lean).setFlipX(u.facing < 0);
       if (!this.tweens.isTweening(u.body)) u.body.setScale(0.5 * u.k, 0.5 * u.k * breathe);
-      const w = isActive ? weaponById(u.team.weapon) : null, armed = !!w && !w.target && !w.drop;
+      const w = isActive ? weaponById(u.team.weapon) : null, armed = !!w && !w.target && !w.drop && !w.melee;
       u.gun.setVisible(armed); u.mount.setVisible(armed && u.quad);
       if (armed) {
         const gx = u.x + u.facing * u.mx, gy = u.drawY - u.my - hop;
@@ -583,6 +662,8 @@ export class BattleScene extends Phaser.Scene {
       if (this.target) this.cross.setVisible(true).setPosition(this.target.x, this.target.y);
       return;
     }
+    if (w.melee) { this.held.setVisible(true).setTexture('p-marteau').setScale(0.44).setPosition(u.x + u.facing * (u.r + 8), u.drawY - u.cy - 12).setRotation(-0.5 * u.facing).setFlipX(u.facing < 0); return; }
+    this.held.setFlipX(false);
     if (w.drop) { this.held.setVisible(true).setTexture('p-' + w.id).setScale(0.3).setPosition(u.x + u.facing * (u.r + 14), u.drawY - 20).setRotation(0); return; }
     const m = this.muzzle(u);
     this.held.setVisible(true).setTexture('p-' + w.id).setScale(0.24).setPosition(m.x + Math.cos(u.angle) * 6, m.y + Math.sin(u.angle) * 6).setRotation(['bille', 'lego', 'confettis', 'ressort'].includes(w.id) ? 0 : u.angle);

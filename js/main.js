@@ -78,6 +78,10 @@ function renderPicks(sel, state) {
 $$('#quick-level button').forEach(b => {
   b.onclick = () => { quick.level = +b.dataset.v; $$('#quick-level button').forEach(x => x.classList.toggle('on', x === b)); sfx.click(); };
 });
+function syncSizes() { $$('.size-seg button').forEach(b => b.classList.toggle('on', +b.dataset.v === save.size)); }
+$$('.size-seg button').forEach(b => { b.onclick = () => { save.size = +b.dataset.v; persist(); syncSizes(); sfx.click(); }; });
+if (![2, 3, 4].includes(save.size)) save.size = 3;
+syncSizes();
 $('#quick-play').onclick = () => startQuick();
 $('#duel-play').onclick = () => startDuel();
 
@@ -142,23 +146,23 @@ function renderGarage() {
 /* ---------- Lancement d'une partie ---------- */
 let game = null, scene = null, match = null;
 const squad = (ids, hp) => ids.map(id => ({ id, hp: Math.round(hp * toyById(id).hp) }));
-function me() { const s = playerStats(); return { name: 'Ton équipe', color: save.color, ai: null, dmgMul: s.dmgMul, fuel: s.fuel, weapons: save.owned.slice(), toys: squad(save.team, s.hp) }; }
+function me(n) { const s = playerStats(); return { name: 'Ton équipe', color: save.color, ai: null, dmgMul: s.dmgMul, fuel: s.fuel, weapons: save.owned.slice(), toys: squad(save.team.slice(0, n), s.hp) }; }
 const randomToys = (n, avoid = []) => shuffle(TOYS.map(t => t.id).filter(id => !avoid.includes(id))).slice(0, n);
 
 function startCampaign(world, i) {
   const st = WORLDS[world].stages[i];
   const toys = st.toys.map((id, k) => (st.boss && k === 0 ? { id, hp: st.bossHp, scale: 1.4, name: st.name } : { id, hp: st.hp }));
-  launch({ kind: 'campaign', world, stage: i, level: st.ai, teams: [me(), { name: st.name, color: otherColor(save.color), ai: st.ai, weapons: st.weapons, toys }] });
+  launch({ kind: 'campaign', world, stage: i, level: st.ai, teams: [me(3), { name: st.name, color: otherColor(save.color), ai: st.ai, weapons: st.weapons, toys }] });
 }
 function startQuick() {
-  const pool = [['bille', 'flechette'], ['bille', 'flechette', 'ballon', 'petard', 'fusee'], ALL][quick.level];
+  const pool = [['bille', 'flechette'], ['bille', 'flechette', 'ballon', 'petard', 'fusee'], ALL.filter(id => id !== 'marteau' && id !== 'teleport')][quick.level];
   launch({ kind: 'quick', world: quick.world, level: quick.level,
-    teams: [me(), { name: 'Ordi ' + AI_NAMES[quick.level].toLowerCase(), color: otherColor(save.color), ai: quick.level, weapons: pool, toys: squad(randomToys(TEAM_SIZE, save.team), 100) }] });
+    teams: [me(save.size), { name: 'Ordi ' + AI_NAMES[quick.level].toLowerCase(), color: otherColor(save.color), ai: quick.level, weapons: pool, toys: squad(randomToys(save.size, save.team), 100) }] });
 }
 function startDuel() {
   launch({ kind: 'duel', world: duel.world,
-    teams: [{ name: 'Joueur 1', color: save.color, ai: null, weapons: ALL, toys: squad(save.team, 100) },
-      { name: 'Joueur 2', color: otherColor(save.color), ai: null, weapons: ALL, toys: squad(randomToys(TEAM_SIZE, save.team), 100) }] });
+    teams: [{ name: 'Joueur 1', color: save.color, ai: null, weapons: ALL, toys: squad(save.team.slice(0, save.size), 100) },
+      { name: 'Joueur 2', color: otherColor(save.color), ai: null, weapons: ALL, toys: squad(randomToys(save.size, save.team), 100) }] });
 }
 
 function launch(m) {
@@ -242,6 +246,7 @@ function hold(btn, dir) {
 }
 hold($('#mv-l'), -1); hold($('#mv-r'), 1);
 $('#btn-fire').onclick = () => scene().fire();
+$('#jump').onclick = () => scene().jump();
 $('#btn-pause').onclick = () => { sfx.click(); if (match.kind !== 'online') game.scene.pause('battle'); $('#resume').textContent = match.kind === 'online' ? 'Continuer' : 'Reprendre'; $('#pause').hidden = false; };
 $('#resume').onclick = () => { sfx.click(); $('#pause').hidden = true; game.scene.resume('battle'); };
 $('#quit').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); backToMenu(); };
@@ -322,7 +327,7 @@ function onRoomMessage(type, d) {
   if (type === 'hello' && room.host) {
     if (room.started) return;
     const toys = (d.toys || []).filter(id => toyById(id)).slice(0, TEAM_SIZE);
-    room.peer = { name: d.name || 'Joueur 2', color: d.color === room.color ? otherColor(room.color) : d.color, toys: toys.length ? toys : ['trex', 'poupee', 'soldatvert'] };
+    room.peer = { name: d.name || 'Joueur 2', color: d.color === room.color ? otherColor(room.color) : d.color, toys: toys.length >= 2 ? toys : ['trex', 'poupee', 'soldatvert', 'vache'] };
     startRound();
   } else if (type === 'start' && !room.host) {
     clearInterval(room.helloTimer); room.started = true;
@@ -334,7 +339,8 @@ function onRoomMessage(type, d) {
 function startRound() {
   if (!room || !room.host || !room.peer) return;
   room.started = true;
-  const d = { world: room.world, seed: Math.floor(Math.random() * 2147483647), teams: [{ name: room.name, color: room.color, toys: room.toys }, room.peer] };
+  const n = Math.min(save.size, room.peer.toys.length, room.toys.length);
+  const d = { world: room.world, seed: Math.floor(Math.random() * 2147483647), teams: [{ name: room.name, color: room.color, toys: room.toys.slice(0, n) }, Object.assign({}, room.peer, { toys: room.peer.toys.slice(0, n) })] };
   room.net.send('start', d);
   launchOnline(d);
 }

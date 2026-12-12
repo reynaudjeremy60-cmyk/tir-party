@@ -4,7 +4,8 @@ Bataille au tour par tour entre équipes de jouets, façon Worms, dans une chamb
 
 - Campagne contre l'ordinateur (2 mondes, 8 niveaux), partie rapide, duel à 2 sur le même écran
 - Duel en ligne à deux, avec un code de partie (Supabase Realtime, aucune donnée enregistrée)
-- 30 jouets à collectionner, équipes de 3 à placer sur le décor, 12 armes, 3 améliorations, progression sauvegardée sur l'appareil
+- 30 jouets à collectionner, équipes de 2 à 4 à placer sur le décor, 13 armes, 3 améliorations, progression sauvegardée sur l'appareil
+- Recul des explosions, dégâts de chute, saut, caisses surprises, lanceur articulé
 - Site statique, sans étape de build : Phaser 4 (dans `vendor/`), tout le reste en JavaScript natif
 
 Pour tester en local : `python3 -m http.server` puis ouvrir http://localhost:8000

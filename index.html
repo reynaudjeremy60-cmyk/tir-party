@@ -50,13 +50,15 @@
     <div class="seg" id="quick-level">
       <button data-v="0" class="on">Facile</button><button data-v="1">Normal</button><button data-v="2">Difficile</button>
     </div>
+    <div class="sizerow"><span>Jouets par équipe</span><div class="seg size-seg"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
     <button class="btn big yellow" id="quick-play">Lancer la partie</button>
   </section>
 
   <section class="screen" id="s-duel" hidden>
     <h2>Duel à 2 sur le même écran</h2>
-    <p class="hint">Chacun son tour. Mêmes armes et mêmes points de vie pour les deux joueurs.</p>
+    <p class="hint">Chacun son tour, avec toutes les armes. Le joueur 2 reçoit une équipe tirée au hasard.</p>
     <div class="pick-row" id="duel-worlds"></div>
+    <div class="sizerow"><span>Jouets par équipe</span><div class="seg size-seg"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
     <button class="btn big yellow" id="duel-play">Lancer le duel</button>
   </section>
 
@@ -68,6 +70,7 @@
         <input class="field" id="on-name" maxlength="12" autocomplete="off" placeholder="Prénom">
         <h3>Créer une partie</h3>
         <div class="pick-row small" id="online-worlds"></div>
+        <div class="sizerow"><span>Jouets par équipe</span><div class="seg size-seg"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
         <button class="btn big yellow" id="on-create">Créer la partie</button>
       </div>
       <div class="panel">
@@ -89,7 +92,8 @@
     <h2>Mon équipe</h2>
     <div class="teamgrid">
       <div class="panel teamside">
-        <h3>Tes 3 jouets</h3>
+        <h3>Tes 4 jouets</h3>
+        <p class="note">Les 3 premiers jouent la campagne.</p>
         <div class="slots" id="team-slots"></div>
         <h3>Couleur de l’équipe</h3>
         <div class="swatches" id="shop-colors"></div>
@@ -135,6 +139,7 @@
         <button class="hud-btn round" id="mv-l" aria-label="Reculer">◀</button>
         <div class="fuel"><i id="fuel-fill"></i><span>Carburant</span></div>
         <button class="hud-btn round" id="mv-r" aria-label="Avancer">▶</button>
+        <button class="hud-btn round jump" id="jump">Saut</button>
       </div>
       <button class="wp-btn" id="wp-btn"><img id="wp-img" alt=""><span><b id="wp-name"></b><small id="wp-ammo"></small></span></button>
       <button class="fire" id="btn-fire">Tirer</button>

@@ -5,6 +5,7 @@ export const WEAPONS = [
   { id: 'bille', name: 'Bille', desc: 'Fiable, et tu en as autant que tu veux.', price: 0, ammo: Infinity, dmg: 26, radius: 40 },
   { id: 'flechette', name: 'Fléchette', desc: 'Rapide et précise. Le vent la dévie à peine.', price: 0, ammo: 3, dmg: 34, radius: 24, grav: 0.75, wind: 0.3, speed: 1.2 },
   { id: 'teleport', name: 'Téléporteur', desc: 'Touche un endroit : ton jouet s’y déplace.', price: 150, ammo: 2, dmg: 0, radius: 0, target: true, teleport: true },
+  { id: 'marteau', name: 'Marteau en mousse', desc: 'Au contact : envoie valser le jouet d’en face.', price: 180, ammo: 3, dmg: 15, radius: 0, melee: true },
   { id: 'ballon', name: 'Ballon à eau', desc: 'Énorme éclaboussure, mais le vent l’emporte.', price: 200, ammo: 2, dmg: 22, radius: 80, grav: 0.8, wind: 1.8 },
   { id: 'fusee', name: 'Fusée', desc: 'File tout droit, sans se soucier du vent.', price: 250, ammo: 2, dmg: 42, radius: 58, grav: 0.12, wind: 0, speed: 1.05 },
   { id: 'ressort', name: 'Ressort fou', desc: 'Explose à chacun de ses 3 rebonds.', price: 300, ammo: 2, dmg: 18, radius: 32, pops: 3 },
@@ -37,7 +38,7 @@ const MOUNTS = {
 };
 TOYS.forEach(t => { [t.mx, t.my, t.quad] = MOUNTS[t.id]; });
 export const toyById = id => TOYS.find(t => t.id === id);
-export const TEAM_SIZE = 3;
+export const TEAM_SIZE = 4;      // jouets gardés dans l'équipe ; chaque mode en fait jouer 2, 3 ou 4
 
 export const UPGRADES = [
   { id: 'power', name: 'Puissance', desc: '+6 % de dégâts par niveau', prices: [80, 160, 280, 450] },
@@ -71,7 +72,7 @@ export const WORLD_ORDER = ['bureau', 'lit'];
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';
-const fresh = () => ({ coins: 0, owned: ['bille', 'flechette'], toys: TOYS.filter(t => !t.price).map(t => t.id), team: ['trex', 'poupee', 'soldatvert'], up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false, name: '' });
+const fresh = () => ({ coins: 0, owned: ['bille', 'flechette'], toys: TOYS.filter(t => !t.price).map(t => t.id), team: ['trex', 'poupee', 'soldatvert', 'vache'], size: 3, up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false, name: '' });
 export let save = fresh();
 export function loadSave() {
   try { const raw = localStorage.getItem(KEY); if (raw) save = Object.assign(fresh(), JSON.parse(raw)); if (!save.owned.includes('flechette')) save.owned.push('flechette'); save.toys = save.toys.filter(id => TOYS.some(t => t.id === id)); TOYS.forEach(t => { if (!t.price && !save.toys.includes(t.id)) save.toys.push(t.id); }); } catch (e) { /* stockage indisponible */ }

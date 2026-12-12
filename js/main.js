@@ -1,18 +1,21 @@
-// Menus, boutique, HUD et lancement des parties.
+// Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, WORLDS, WORLD_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById } from './data.js';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js';
 import { BattleScene } from './battle.js';
-import { heroUrl, projUrl } from './art.js';
+import { toyUrl, projUrl } from './art.js';
 import { sfx } from './sfx.js';
 import { joinRoom, newCode } from './net.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const starRow = n => '<span class="star-row">' + [1, 2, 3].map(i => '<span class="' + (i <= n ? 'on' : '') + '">★</span>').join('') + '</span>';
-const projImg = {};
-WEAPONS.forEach(w => { projImg[w.id] = projUrl(w.id); });
+const ALL = WEAPONS.map(w => w.id);
+const otherColor = c => (c === '#EF4B3F' ? '#4F8DF5' : '#EF4B3F');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 loadSave();
+save.team = save.team.filter(id => save.toys.includes(id)).slice(0, TEAM_SIZE);
+for (const t of TOYS) { if (save.team.length >= TEAM_SIZE) break; if (save.toys.includes(t.id) && !save.team.includes(t.id)) save.team.push(t.id); }
 sfx.muted = save.muted;
 
 /* ---------- Navigation ---------- */
@@ -23,6 +26,7 @@ function go(name) {
   $('#btn-back').hidden = name === 'home';
   if (name === 'campaign') renderCampaign();
   if (name === 'garage') renderGarage();
+  if (name === 'team') renderTeam();
   if (name === 'quick') renderPicks('#quick-worlds', quick);
   if (name === 'duel') renderPicks('#duel-worlds', duel);
   if (name === 'online') openOnline();
@@ -31,7 +35,8 @@ function go(name) {
 function refreshTop() {
   $('#coins').textContent = save.coins;
   const b = $('#btn-sound'); b.textContent = save.muted ? 'Son coupé' : 'Son activé'; b.setAttribute('aria-pressed', String(!save.muted));
-  $('#hero-tank').src = heroUrl(save.color);
+  const order = [save.team[1], save.team[0], save.team[2]].filter(Boolean);
+  $('#hero-team').innerHTML = order.map(id => '<img src="' + toyUrl(id) + '" alt="">').join('');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
@@ -48,7 +53,7 @@ function renderCampaign() {
     const card = el('div', 'world' + (open ? '' : ' locked'), '<h3>' + w.name + '</h3><p>' + (open ? w.tagline : 'Bats le chef du bureau pour ouvrir ce monde.') + '</p>');
     const grid = el('div', 'stages');
     w.stages.forEach((st, i) => {
-      const b = el('button', 'stage-btn' + (st.boss ? ' boss' : ''), '<b>' + st.name + '</b><small>' + (st.boss ? 'Chef · ' : '') + AI_NAMES[st.ai] + ' · ' + st.hp + ' PV</small><br>' + starRow(save.stars[id + '-' + i] || 0));
+      const b = el('button', 'stage-btn' + (st.boss ? ' boss' : ''), '<b>' + st.name + '</b><small>' + (st.boss ? 'Chef · ' : '') + AI_NAMES[st.ai] + ' · ' + st.toys.length + ' jouets</small><br>' + starRow(save.stars[id + '-' + i] || 0));
       b.disabled = !stageUnlocked(id, i);
       b.onclick = () => startCampaign(id, i);
       grid.appendChild(b);
@@ -76,11 +81,39 @@ $$('#quick-level button').forEach(b => {
 $('#quick-play').onclick = () => startQuick();
 $('#duel-play').onclick = () => startDuel();
 
-/* ---------- Garage ---------- */
+/* ---------- Mon équipe ---------- */
+function renderTeam() {
+  const slots = $('#team-slots'); slots.innerHTML = ''; slots.style.setProperty('--team', save.color);
+  for (let i = 0; i < TEAM_SIZE; i++) {
+    const id = save.team[i], b = el('button', '', id ? '<img src="' + toyUrl(id) + '" alt="' + toyById(id).name + '">' : '');
+    b.onclick = () => { if (id && save.team.length > 1) { save.team.splice(i, 1); persist(); sfx.click(); renderTeam(); refreshTop(); } };
+    slots.appendChild(b);
+  }
+  const box = $('#toybox'); box.innerHTML = '';
+  TOYS.forEach(t => {
+    const owned = save.toys.includes(t.id), inTeam = save.team.includes(t.id), poor = !owned && save.coins < t.price;
+    const b = el('button', 'toy' + (inTeam ? ' in' : '') + (owned ? '' : ' locked') + (poor ? ' poor' : ''), '<img src="' + toyUrl(t.id) + '" alt="" loading="lazy">' + t.name + (t.hp > 1 ? '<small>Costaud</small>' : t.hp < 1 ? '<small>Petit, dur à toucher</small>' : '') + (owned ? '' : '<span class="price"><i class="coin"></i>' + t.price + '</span>'));
+    b.onclick = () => {
+      if (!owned) { if (poor) return; save.coins -= t.price; save.toys.push(t.id); sfx.coin(); }
+      else if (inTeam) { if (save.team.length <= 1) return; save.team = save.team.filter(x => x !== t.id); sfx.click(); }
+      else { if (save.team.length >= TEAM_SIZE) save.team.shift(); save.team.push(t.id); sfx.click(); }
+      persist(); renderTeam(); refreshTop();
+    };
+    box.appendChild(b);
+  });
+  const cl = $('#shop-colors'); cl.innerHTML = '';
+  COLORS.forEach(c => {
+    const b = el('button', save.color === c ? 'on' : ''); b.style.backgroundColor = c; b.setAttribute('aria-label', 'Couleur ' + c);
+    b.onclick = () => { save.color = c; persist(); sfx.click(); renderTeam(); };
+    cl.appendChild(b);
+  });
+}
+
+/* ---------- Armes et améliorations ---------- */
 function renderGarage() {
   const wl = $('#shop-weapons'); wl.innerHTML = '';
   WEAPONS.forEach(w => {
-    const li = el('li', 'item', '<img src="' + projImg[w.id] + '" alt=""><div><b>' + w.name + '</b><small>' + w.desc + ' ' + (w.ammo === Infinity ? '' : w.ammo + ' par partie.') + '</small></div>');
+    const li = el('li', 'item', '<img src="' + projUrl(w.id) + '" alt=""><div><b>' + w.name + '</b><small>' + w.desc + ' ' + (w.ammo === Infinity ? '' : w.ammo + ' par partie.') + '</small></div>');
     if (save.owned.includes(w.id)) li.appendChild(el('span', 'owned', 'Acquise'));
     else {
       const b = el('button', 'btn yellow', 'Acheter · ' + w.price);
@@ -104,44 +137,39 @@ function renderGarage() {
     }
     ul.appendChild(li);
   });
-  const cl = $('#shop-colors'); cl.innerHTML = '';
-  COLORS.forEach(c => {
-    const b = el('button', save.color === c ? 'on' : ''); b.style.background = c; b.setAttribute('aria-label', 'Couleur ' + c);
-    b.onclick = () => { save.color = c; persist(); sfx.click(); renderGarage(); refreshTop(); };
-    cl.appendChild(b);
-  });
 }
 
 /* ---------- Lancement d'une partie ---------- */
 let game = null, scene = null, match = null;
-function me() { const s = playerStats(); return { name: 'Toi', color: save.color, ai: null, hp: s.hp, dmgMul: s.dmgMul, fuel: s.fuel, weapons: save.owned.slice() }; }
-const otherColor = c => (c === '#EF4B3F' ? '#4F8DF5' : '#EF4B3F');
+const squad = (ids, hp) => ids.map(id => ({ id, hp: Math.round(hp * toyById(id).hp) }));
+function me() { const s = playerStats(); return { name: 'Ton équipe', color: save.color, ai: null, dmgMul: s.dmgMul, fuel: s.fuel, weapons: save.owned.slice(), toys: squad(save.team, s.hp) }; }
+const randomToys = (n, avoid = []) => shuffle(TOYS.map(t => t.id).filter(id => !avoid.includes(id))).slice(0, n);
 
 function startCampaign(world, i) {
   const st = WORLDS[world].stages[i];
-  launch({ kind: 'campaign', world, stage: i, level: st.ai,
-    players: [me(), { name: st.name, color: st.color, ai: st.ai, hp: st.hp, weapons: st.weapons, scale: st.boss ? 1.3 : 1 }] });
+  const toys = st.toys.map((id, k) => (st.boss && k === 0 ? { id, hp: st.bossHp, scale: 1.4, name: st.name } : { id, hp: st.hp }));
+  launch({ kind: 'campaign', world, stage: i, level: st.ai, teams: [me(), { name: st.name, color: otherColor(save.color), ai: st.ai, weapons: st.weapons, toys }] });
 }
 function startQuick() {
-  const pool = [['bille', 'flechette'], ['bille', 'flechette', 'ballon', 'petard'], WEAPONS.map(w => w.id)][quick.level];
+  const pool = [['bille', 'flechette'], ['bille', 'flechette', 'ballon', 'petard', 'fusee'], ALL][quick.level];
   launch({ kind: 'quick', world: quick.world, level: quick.level,
-    players: [me(), { name: 'Ordi ' + AI_NAMES[quick.level].toLowerCase(), color: otherColor(save.color), ai: quick.level, hp: 100, weapons: pool }] });
+    teams: [me(), { name: 'Ordi ' + AI_NAMES[quick.level].toLowerCase(), color: otherColor(save.color), ai: quick.level, weapons: pool, toys: squad(randomToys(TEAM_SIZE, save.team), 100) }] });
 }
 function startDuel() {
-  const all = WEAPONS.map(w => w.id);
   launch({ kind: 'duel', world: duel.world,
-    players: [{ name: 'Joueur 1', color: save.color, ai: null, hp: 100, weapons: all }, { name: 'Joueur 2', color: otherColor(save.color), ai: null, hp: 100, weapons: all }] });
+    teams: [{ name: 'Joueur 1', color: save.color, ai: null, weapons: ALL, toys: squad(save.team, 100) },
+      { name: 'Joueur 2', color: otherColor(save.color), ai: null, weapons: ALL, toys: squad(randomToys(TEAM_SIZE, save.team), 100) }] });
 }
 
 function launch(m) {
   sfx.click();
   match = m;
-  $('#menus').hidden = true; $('#stage').hidden = false; $('#result').hidden = true; $('#pause').hidden = true;
-  const el2 = document.documentElement;
-  if (matchMedia('(pointer: coarse)').matches && el2.requestFullscreen && !document.fullscreenElement) {
-    el2.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+  $('#menus').hidden = true; $('#stage').hidden = false; $('#result').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
+  const root = document.documentElement;
+  if (matchMedia('(pointer: coarse)').matches && root.requestFullscreen && !document.fullscreenElement) {
+    root.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
   }
-  const cfg = { world: m.world, players: m.players, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net };
+  const cfg = { world: m.world, teams: m.teams, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net };
   const begin = () => {
     if (!game) {
       game = new Phaser.Game({
@@ -167,35 +195,47 @@ function backToMenu() {
 }
 
 /* ---------- HUD ---------- */
-let lastWeapons = '';
+let lastWeapons = '', hud = null;
 function updateHud(s) {
-  s.tanks.forEach((t, i) => {
+  hud = s;
+  s.teams.forEach((t, i) => {
     const box = $('#pl' + i);
     box.classList.toggle('active', s.turn === i && s.state !== 'over');
+    box.style.setProperty('--tc', t.color);
     box.querySelector('.pl-name').textContent = t.name;
-    box.querySelector('.pl-hp').textContent = t.hp;
-    const bar = box.querySelector('.hp i'), k = t.hp / t.maxHp;
-    bar.style.width = (k * 100) + '%'; bar.style.background = k > 0.5 ? 'var(--mint)' : k > 0.25 ? 'var(--yellow)' : 'var(--red)';
+    box.querySelector('.pl-hp').innerHTML = Array.from({ length: t.count }, (_, k) => '<i class="' + (k < t.alive ? '' : 'out') + '"></i>').join('');
+    const bar = box.querySelector('.hp i');
+    bar.style.width = (t.hp / t.maxHp * 100) + '%'; bar.style.backgroundColor = t.color;
   });
-  const k = s.wind / 1, f = $('#wind-fill');
+  const k = s.wind, f = $('#wind-fill');
   f.style.width = Math.abs(k) * 50 + '%'; f.style.left = k < 0 ? (50 - Math.abs(k) * 50) + '%' : '50%';
   const tm = $('#timer'); tm.textContent = s.human ? s.timeLeft : ''; tm.classList.toggle('low', s.timeLeft <= 8);
   $('#banner').textContent = s.message || '';
   $('#controls').classList.toggle('off', !s.human);
+  if (!s.human) $('#picker').hidden = true;
   $('#fuel-fill').style.width = (s.fuel * 100) + '%';
   const sig = s.turn + '|' + s.weapon + '|' + s.weapons.map(w => w.id + w.ammo).join(',');
-  if (sig !== lastWeapons) {
+  if (sig !== lastWeapons && s.weapon) {
     lastWeapons = sig;
-    const box = $('#weapons'); box.innerHTML = '';
-    s.weapons.forEach(w => {
-      const def = weaponById(w.id);
-      const b = el('button', 'wp' + (s.weapon === w.id ? ' on' : ''), '<img src="' + projImg[w.id] + '" alt="' + def.name + '">' + (w.ammo === Infinity ? '' : '<span>' + w.ammo + '</span>'));
-      b.disabled = w.ammo <= 0; b.title = def.name;
-      b.onclick = () => scene().selectWeapon(w.id);
-      box.appendChild(b);
-    });
+    const def = weaponById(s.weapon), slot = s.weapons.find(w => w.id === s.weapon);
+    $('#wp-img').src = projUrl(s.weapon); $('#wp-name').textContent = def.name;
+    $('#wp-ammo').textContent = (slot && slot.ammo !== Infinity ? 'Reste ' + slot.ammo + ' · ' : '') + 'changer d’arme';
+    if (!$('#picker').hidden) renderPicker();
   }
 }
+function renderPicker() {
+  const box = $('#wgrid'); box.innerHTML = '';
+  if (!hud) return;
+  hud.weapons.forEach(w => {
+    const def = weaponById(w.id);
+    const b = el('button', 'wcard' + (hud.weapon === w.id ? ' on' : ''), '<img src="' + projUrl(w.id) + '" alt="">' + def.name + '<span class="n">' + (w.ammo === Infinity ? '∞' : w.ammo) + '</span>');
+    b.disabled = w.ammo <= 0; b.title = def.desc;
+    b.onclick = () => { scene().selectWeapon(w.id); $('#picker').hidden = true; };
+    box.appendChild(b);
+  });
+}
+$('#wp-btn').onclick = () => { sfx.click(); renderPicker(); $('#picker').hidden = false; };
+$('#picker').onclick = e => { if (e.target.id === 'picker') $('#picker').hidden = true; };
 function hold(btn, dir) {
   const on = e => { e.preventDefault(); if (scene) scene().setMove(dir); }, off = () => { if (scene) scene().setMove(0); };
   btn.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, off));
@@ -208,26 +248,26 @@ $('#quit').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); ba
 
 /* ---------- Fin de partie ---------- */
 function endMatch(r) {
-  const m = match, won = r.winner === 0, p = r.tanks[0];
+  const m = match, won = r.winner === 0, mine = r.teams[0];
   let title, text, gain = 0, stars = 0, next = 'Rejouer', nextFn = () => launch(m);
   if (m.kind === 'online') {
-    const mine = r.winner === room.me;
-    title = r.winner < 0 ? 'Égalité' : mine ? 'Victoire' : 'Perdu';
-    text = r.winner < 0 ? 'Les deux tanks ont sauté en même temps.' : mine ? 'Tu as battu ' + r.tanks[1 - room.me].name + '.' : r.tanks[r.winner].name + ' gagne cette manche.';
-    gain = mine ? 20 : 5; save.coins += gain; persist();
+    const ok = r.winner === room.me;
+    title = r.winner < 0 ? 'Égalité' : ok ? 'Victoire' : 'Perdu';
+    text = r.winner < 0 ? 'Tous les jouets sont tombés en même temps.' : ok ? 'Tu as battu ' + r.teams[1 - room.me].name + '.' : r.teams[r.winner].name + ' gagne cette manche.';
+    gain = ok ? 20 : 5; save.coins += gain; persist();
     next = 'Revanche';
     nextFn = () => { sfx.click(); if (room.host) startRound(); else { room.net.send('rematch', {}); $('#res-next').textContent = 'En attente…'; $('#res-next').disabled = true; } };
   } else if (m.kind === 'duel') {
-    title = r.winner < 0 ? 'Égalité' : r.tanks[r.winner].name + ' gagne';
+    title = r.winner < 0 ? 'Égalité' : r.teams[r.winner].name + ' gagne';
     text = 'Belle bataille. On remet ça ?';
   } else {
-    if (r.winner < 0) { title = 'Égalité'; text = 'Les deux tanks ont sauté en même temps.'; }
-    else if (won) { title = 'Victoire'; text = 'Tu as battu ' + r.tanks[1].name + '.'; }
-    else { title = 'Perdu'; text = r.tanks[1].name + ' a gagné cette fois. Retente ta chance.'; }
-    gain = (won ? [25, 40, 60][m.level] : 8) + Math.floor(p.dealt / 10);
+    if (r.winner < 0) { title = 'Égalité'; text = 'Tous les jouets sont tombés en même temps.'; }
+    else if (won) { title = 'Victoire'; text = 'Tu as battu ' + r.teams[1].name + '.'; }
+    else { title = 'Perdu'; text = r.teams[1].name + ' a gagné cette fois. Retente ta chance.'; }
+    gain = (won ? [25, 40, 60][m.level] : 8) + Math.floor(mine.dealt / 10);
     if (won && m.kind === 'campaign') {
-      const k = p.hp / p.maxHp, key = m.world + '-' + m.stage;
-      stars = k > 0.66 ? 3 : k > 0.33 ? 2 : 1;
+      const k = mine.units.reduce((s, u) => s + (u.alive ? u.hp : 0), 0) / mine.units.reduce((s, u) => s + u.maxHp, 0), key = m.world + '-' + m.stage;
+      stars = k > 0.6 ? 3 : k > 0.3 ? 2 : 1;
       if (!save.stars[key]) gain += 50;
       save.stars[key] = Math.max(save.stars[key] || 0, stars);
       const stages = WORLDS[m.world].stages;
@@ -242,13 +282,12 @@ function endMatch(r) {
   $('#res-stars').hidden = !stars;
   $('#res-gain').textContent = gain ? '+' + gain + ' pièces' : ''; $('#res-gain').hidden = !gain;
   $('#res-next').textContent = next; $('#res-next').onclick = nextFn; $('#res-next').disabled = false; $('#res-next').hidden = false;
-  $('#result').hidden = false;
+  $('#picker').hidden = true; $('#result').hidden = false;
 }
 $('#res-menu').onclick = () => { sfx.click(); if (room) room.net.send('bye', {}); backToMenu(); };
 
 /* ---------- En ligne ---------- */
 let room = null;
-const ALL = WEAPONS.map(w => w.id);
 function leaveRoom() { if (room) { clearInterval(room.helloTimer); room.net.close(); room = null; } }
 function openOnline() {
   leaveRoom();
@@ -268,16 +307,13 @@ async function enterRoom(code, host) {
   try { net = await joinRoom(code); }
   catch (e) { waitScreen('Connexion impossible', '', 'Vérifie ta connexion Internet, puis réessaie.'); return; }
   if (current !== 'online') { net.close(); return; }
-  room = { net, code, host, me: host ? 0 : 1, name, color: save.color, world: online.world, started: false, peer: null };
+  room = { net, code, host, me: host ? 0 : 1, name, color: save.color, toys: save.team.slice(), world: online.world, started: false, peer: null };
   net.onMessage = onRoomMessage;
-  net.onPeers = n => {
-    if (!room) return;
-    if (n < 2 && room.started) opponentLeft();
-  };
+  net.onPeers = n => { if (room && n < 2 && room.started) opponentLeft(); };
   if (host) waitScreen('Donne ce code à ton adversaire', code, 'La partie démarre dès qu’il a rejoint.');
   else {
     waitScreen('Recherche de la partie ' + code + '…', '', 'Si rien ne se passe, vérifie le code avec l’autre joueur.');
-    const hello = () => { if (room && !room.started) room.net.send('hello', { name: room.name, color: room.color }); };
+    const hello = () => { if (room && !room.started) room.net.send('hello', { name: room.name, color: room.color, toys: room.toys }); };
     hello(); room.helloTimer = setInterval(hello, 1500);
   }
 }
@@ -285,7 +321,8 @@ function onRoomMessage(type, d) {
   if (!room) return;
   if (type === 'hello' && room.host) {
     if (room.started) return;
-    room.peer = { name: d.name || 'Joueur 2', color: d.color === room.color ? otherColor(room.color) : d.color };
+    const toys = (d.toys || []).filter(id => toyById(id)).slice(0, TEAM_SIZE);
+    room.peer = { name: d.name || 'Joueur 2', color: d.color === room.color ? otherColor(room.color) : d.color, toys: toys.length ? toys : ['trex', 'poupee', 'soldatvert'] };
     startRound();
   } else if (type === 'start' && !room.host) {
     clearInterval(room.helloTimer); room.started = true;
@@ -297,21 +334,21 @@ function onRoomMessage(type, d) {
 function startRound() {
   if (!room || !room.host || !room.peer) return;
   room.started = true;
-  const d = { world: room.world, seed: Math.floor(Math.random() * 2147483647), players: [{ name: room.name, color: room.color }, room.peer] };
+  const d = { world: room.world, seed: Math.floor(Math.random() * 2147483647), teams: [{ name: room.name, color: room.color, toys: room.toys }, room.peer] };
   room.net.send('start', d);
   launchOnline(d);
 }
 function launchOnline(d) {
   room.net.handler = null;
   launch({ kind: 'online', world: d.world, seed: d.seed, net: room.net,
-    players: d.players.map((p, i) => ({ name: p.name, color: p.color, ai: null, hp: 100, weapons: ALL, remote: i !== room.me })) });
+    teams: d.teams.map((t, i) => ({ name: t.name, color: t.color, ai: null, weapons: ALL, toys: squad(t.toys, 100), remote: i !== room.me })) });
 }
 function opponentLeft() {
   if (!room || !room.started) return;
   room.started = false;
   if (game) game.scene.stop('battle');
   $('#res-title').textContent = 'Partie interrompue'; $('#res-text').textContent = 'Ton adversaire a quitté la partie.';
-  $('#res-stars').hidden = true; $('#res-gain').hidden = true; $('#res-next').hidden = true; $('#pause').hidden = true;
+  $('#res-stars').hidden = true; $('#res-gain').hidden = true; $('#res-next').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
   $('#result').hidden = false;
 }
 $('#on-create').onclick = () => { sfx.click(); enterRoom(newCode(), true); };

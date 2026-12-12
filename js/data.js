@@ -3,13 +3,41 @@ export const W = 1280, H = 720;
 
 export const WEAPONS = [
   { id: 'bille', name: 'Bille', desc: 'Fiable, et tu en as autant que tu veux.', price: 0, ammo: Infinity, dmg: 26, radius: 40 },
-  { id: 'flechette', name: 'Fléchette ventouse', desc: 'Rapide et précise. Le vent la dévie à peine.', price: 120, ammo: 3, dmg: 34, radius: 24, grav: 0.75, wind: 0.3, speed: 1.2 },
+  { id: 'flechette', name: 'Fléchette', desc: 'Rapide et précise. Le vent la dévie à peine.', price: 0, ammo: 3, dmg: 34, radius: 24, grav: 0.75, wind: 0.3, speed: 1.2 },
+  { id: 'teleport', name: 'Téléporteur', desc: 'Touche un endroit : ton jouet s’y déplace.', price: 150, ammo: 2, dmg: 0, radius: 0, target: true, teleport: true },
   { id: 'ballon', name: 'Ballon à eau', desc: 'Énorme éclaboussure, mais le vent l’emporte.', price: 200, ammo: 2, dmg: 22, radius: 80, grav: 0.8, wind: 1.8 },
+  { id: 'fusee', name: 'Fusée', desc: 'File tout droit, sans se soucier du vent.', price: 250, ammo: 2, dmg: 42, radius: 58, grav: 0.12, wind: 0, speed: 1.05 },
+  { id: 'ressort', name: 'Ressort fou', desc: 'Explose à chacun de ses 3 rebonds.', price: 300, ammo: 2, dmg: 18, radius: 32, pops: 3 },
   { id: 'petard', name: 'Pétard', desc: 'Rebondit partout avant d’exploser.', price: 320, ammo: 2, dmg: 38, radius: 54, bounce: true, fuse: 2.6 },
+  { id: 'reveil', name: 'Réveil piégé', desc: 'Pose-le à tes pieds et file : énorme explosion après 3 secondes.', price: 380, ammo: 1, dmg: 60, radius: 96, bounce: true, fuse: 3, drop: true },
+  { id: 'confettis', name: 'Bombe à confettis', desc: 'Explose, puis projette 5 mini-bombes.', price: 420, ammo: 1, dmg: 20, radius: 44, cluster: 5 },
   { id: 'lego', name: 'Pluie de briques', desc: 'Se sépare en 5 briques au sommet du tir.', price: 480, ammo: 1, dmg: 13, radius: 26, split: 5 },
+  { id: 'de', name: 'Pluie de dés', desc: 'Touche une cible : 4 dés tombent du ciel.', price: 520, ammo: 1, dmg: 22, radius: 36, target: true, strike: 4, wind: 0.3 },
   { id: 'avion', name: 'Avion en papier', desc: 'Plane longtemps. Touche l’écran pour le faire piquer.', price: 650, ammo: 1, dmg: 40, radius: 46, grav: 0.22, wind: 1.2, speed: 0.75, dive: true }
 ];
 export const weaponById = id => WEAPONS.find(w => w.id === id);
+
+// r : rayon de la zone touchée, cy : hauteur de son centre, top : hauteur du jouet, cy2 : second cercle pour les grands jouets, hp : bonus ou malus de points de vie
+export const TOYS = [
+  ['trex', 'T-rex', 0, 30, 55, 112, 0, 1.15], ['poupee', 'Poupée', 0, 21, 34, 114, 84, 1], ['soldatvert', 'Petit soldat', 0, 20, 30, 96, 70, 1], ['vache', 'Vache', 0, 26, 34, 80, 0, 1.15],
+  ['briques', 'Bonhomme en briques', 0, 24, 42, 90, 0, 1], ['nounours', 'Nounours', 0, 22, 36, 82, 0, 1], ['poule', 'Poule', 0, 18, 22, 52, 0, 0.85], ['canard', 'Canard', 0, 20, 24, 58, 0, 0.85],
+  ['cochon', 'Cochon', 40, 22, 24, 52, 0, 0.85], ['mouton', 'Mouton', 40, 24, 30, 64, 0, 1], ['lapin', 'Lapin', 40, 19, 30, 84, 0, 0.85], ['cheval', 'Cheval', 60, 26, 52, 108, 0, 1.15],
+  ['commando', 'Commando', 60, 21, 32, 102, 76, 1], ['robot', 'Robot mécanique', 60, 22, 42, 96, 0, 1], ['robotbriques', 'Robot en briques', 70, 24, 38, 82, 0, 1],
+  ['triceratops', 'Tricératops', 80, 28, 36, 78, 0, 1.15], ['stegosaure', 'Stégosaure', 80, 28, 36, 76, 0, 1.15], ['rockeuse', 'Rockeuse', 80, 21, 34, 114, 84, 1], ['char', 'Char d’assaut', 90, 26, 24, 60, 0, 1.15],
+  ['pirate', 'Capitaine pirate', 90, 22, 34, 112, 82, 1], ['ninja', 'Ninja', 100, 21, 32, 106, 78, 1], ['princesse', 'Princesse', 100, 24, 30, 118, 84, 1], ['astronaute', 'Astronaute', 100, 22, 34, 110, 84, 1],
+  ['diplodocus', 'Diplodocus', 110, 26, 42, 128, 0, 1.15], ['sirene', 'Sirène', 110, 22, 30, 110, 80, 1], ['chevalier', 'Chevalier', 120, 21, 34, 116, 86, 1], ['combattant', 'Combattant', 130, 21, 32, 112, 78, 1],
+  ['heros', 'Super-héros', 130, 21, 34, 110, 82, 1], ['licorne', 'Licorne', 140, 26, 52, 112, 0, 1.15], ['dragon', 'Dragon', 150, 28, 40, 108, 0, 1.15]
+].map(([id, name, price, r, cy, top, cy2, hp]) => ({ id, name, price, r, cy, top, cy2, hp }));
+// Point d'attache du lanceur : [vers l'avant, hauteur, 1 si monté sur le dos (quatre pattes)]
+const MOUNTS = {
+  trex: [16, 56, 0], poupee: [8, 62, 0], soldatvert: [8, 54, 0], vache: [-4, 62, 1], briques: [10, 48, 0], nounours: [10, 36, 0], poule: [0, 34, 1], canard: [-2, 36, 1],
+  cochon: [-2, 46, 1], mouton: [-2, 60, 1], lapin: [8, 28, 0], cheval: [-6, 72, 1], commando: [8, 58, 0], robot: [10, 42, 0], robotbriques: [10, 60, 1],
+  triceratops: [-10, 62, 1], stegosaure: [-22, 44, 1], rockeuse: [8, 62, 0], char: [0, 44, 1], pirate: [8, 60, 0], ninja: [8, 58, 0], princesse: [8, 62, 0], astronaute: [8, 60, 0],
+  diplodocus: [-8, 64, 1], sirene: [8, 60, 0], chevalier: [8, 60, 0], combattant: [8, 58, 0], heros: [8, 60, 0], licorne: [-6, 68, 1], dragon: [-6, 58, 1]
+};
+TOYS.forEach(t => { [t.mx, t.my, t.quad] = MOUNTS[t.id]; });
+export const toyById = id => TOYS.find(t => t.id === id);
+export const TEAM_SIZE = 3;
 
 export const UPGRADES = [
   { id: 'power', name: 'Puissance', desc: '+6 % de dégâts par niveau', prices: [80, 160, 280, 450] },
@@ -22,22 +50,20 @@ export const COLORS = ['#35C2A1', '#FFC533', '#EF4B3F', '#4F8DF5', '#B06BE8', '#
 export const WORLDS = {
   bureau: {
     id: 'bureau', name: 'Le bureau', tagline: 'Livres, gomme et trousse : attention aux rebonds.', windMax: 0.6,
-    spawns: [170, 1100],
     stages: [
-      { name: 'Soldat Plastoc', ai: 0, hp: 80, color: '#7FA35B', weapons: ['bille'] },
-      { name: 'Robot Rouillé', ai: 0, hp: 100, color: '#B8743C', weapons: ['bille', 'flechette'] },
-      { name: 'Dino Grognon', ai: 1, hp: 100, color: '#5DAA4A', weapons: ['bille', 'flechette', 'ballon'] },
-      { name: 'Capitaine Taille-Crayon', ai: 1, hp: 160, color: '#8A8FA3', weapons: ['bille', 'flechette', 'petard'], boss: true }
+      { name: 'Les Plastocs', ai: 0, hp: 60, toys: ['soldatvert', 'commando'], weapons: ['bille', 'flechette'] },
+      { name: 'La Ferme', ai: 0, hp: 70, toys: ['vache', 'cochon', 'mouton'], weapons: ['bille', 'flechette', 'ballon'] },
+      { name: 'Les Dinos', ai: 1, hp: 80, toys: ['trex', 'triceratops', 'stegosaure'], weapons: ['bille', 'flechette', 'ballon', 'fusee'] },
+      { name: 'Général Chenille', ai: 1, hp: 60, toys: ['char', 'soldatvert', 'commando'], weapons: ['bille', 'flechette', 'petard', 'fusee'], boss: true, bossHp: 160 }
     ]
   },
   lit: {
     id: 'lit', name: 'Le lit', tagline: 'Collines de couette et courant d’air de la fenêtre.', windMax: 1,
-    spawns: [150, 1120],
     stages: [
-      { name: 'Nounours Blindé', ai: 1, hp: 110, color: '#C28B5A', weapons: ['bille', 'ballon'] },
-      { name: 'Lapin Ninja', ai: 1, hp: 120, color: '#E9E4F5', weapons: ['bille', 'flechette', 'petard'] },
-      { name: 'Licorne Laser', ai: 2, hp: 120, color: '#FF8FC7', weapons: ['bille', 'flechette', 'lego'] },
-      { name: 'Roi Oreiller', ai: 2, hp: 190, color: '#FFF4D6', weapons: ['bille', 'petard', 'lego', 'avion'], boss: true }
+      { name: 'Les Poupées', ai: 1, hp: 90, toys: ['poupee', 'rockeuse', 'princesse'], weapons: ['bille', 'ballon', 'fusee'] },
+      { name: 'Les Ombres', ai: 1, hp: 100, toys: ['ninja', 'pirate', 'robot'], weapons: ['bille', 'flechette', 'petard', 'de'] },
+      { name: 'Les Héros', ai: 2, hp: 100, toys: ['combattant', 'heros', 'chevalier'], weapons: ['bille', 'flechette', 'lego', 'fusee', 'de'] },
+      { name: 'Dragon Rouge', ai: 2, hp: 80, toys: ['dragon', 'licorne', 'diplodocus'], weapons: ['bille', 'petard', 'lego', 'avion', 'fusee', 'de'], boss: true, bossHp: 190 }
     ]
   }
 };
@@ -45,10 +71,10 @@ export const WORLD_ORDER = ['bureau', 'lit'];
 export const AI_NAMES = ['Facile', 'Normal', 'Difficile'];
 
 const KEY = 'tirparty-save-v1';
-const fresh = () => ({ coins: 0, owned: ['bille'], up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false, name: '' });
+const fresh = () => ({ coins: 0, owned: ['bille', 'flechette'], toys: TOYS.filter(t => !t.price).map(t => t.id), team: ['trex', 'poupee', 'soldatvert'], up: { power: 0, armor: 0, fuel: 0 }, stars: {}, color: COLORS[0], muted: false, seenTips: false, name: '' });
 export let save = fresh();
 export function loadSave() {
-  try { const raw = localStorage.getItem(KEY); if (raw) save = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* stockage indisponible */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) save = Object.assign(fresh(), JSON.parse(raw)); if (!save.owned.includes('flechette')) save.owned.push('flechette'); save.toys = save.toys.filter(id => TOYS.some(t => t.id === id)); TOYS.forEach(t => { if (!t.price && !save.toys.includes(t.id)) save.toys.push(t.id); }); } catch (e) { /* stockage indisponible */ }
   return save;
 }
 export function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }

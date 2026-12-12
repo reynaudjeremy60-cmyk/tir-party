@@ -28,13 +28,14 @@
       <h1>Tir Party</h1>
       <p class="tagline">La guerre des jouets a commencé dans la chambre.</p>
     </div>
-    <img id="hero-tank" alt="">
+    <div id="hero-team"></div>
     <nav class="home-nav">
       <button class="btn big yellow" data-go="campaign">Campagne</button>
       <button class="btn big" data-go="quick">Partie rapide</button>
       <button class="btn big" data-go="duel">Duel à 2</button>
       <button class="btn big sky" data-go="online">En ligne</button>
-      <button class="btn big mint" data-go="garage">Garage</button>
+      <button class="btn big mint" data-go="team">Mon équipe</button>
+      <button class="btn big mint" data-go="garage">Armes</button>
     </nav>
   </section>
 
@@ -84,8 +85,25 @@
     </div>
   </section>
 
+  <section class="screen" id="s-team" hidden>
+    <h2>Mon équipe</h2>
+    <div class="teamgrid">
+      <div class="panel teamside">
+        <h3>Tes 3 jouets</h3>
+        <div class="slots" id="team-slots"></div>
+        <h3>Couleur de l’équipe</h3>
+        <div class="swatches" id="shop-colors"></div>
+      </div>
+      <div class="panel">
+        <h3>Coffre à jouets</h3>
+        <p class="note">Touche un jouet pour l’ajouter à ton équipe ou l’en retirer. Les autres s’achètent avec tes pièces.</p>
+        <div class="toybox" id="toybox"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="screen" id="s-garage" hidden>
-    <h2>Garage</h2>
+    <h2>Armes et améliorations</h2>
     <div class="garage">
       <div class="panel">
         <h3>Armes</h3>
@@ -94,8 +112,6 @@
       <div class="panel">
         <h3>Améliorations</h3>
         <ul class="list" id="shop-upgrades"></ul>
-        <h3>Couleur du tank</h3>
-        <div class="swatches" id="shop-colors"></div>
       </div>
     </div>
   </section>
@@ -105,12 +121,12 @@
   <div id="game"></div>
   <div id="hud">
     <div class="hud-top">
-      <div class="pl" id="pl0"><span class="pl-name"></span><div class="hp"><i></i></div><span class="pl-hp"></span></div>
+      <div class="pl" id="pl0"><span class="pl-name"></span><span class="pl-hp"></span><div class="hp"><i></i></div></div>
       <div class="mid">
         <div class="wind"><span>Vent</span><div class="wind-bar"><i id="wind-fill"></i></div></div>
         <div class="timer" id="timer">30</div>
       </div>
-      <div class="pl right" id="pl1"><span class="pl-name"></span><div class="hp"><i></i></div><span class="pl-hp"></span></div>
+      <div class="pl right" id="pl1"><span class="pl-name"></span><span class="pl-hp"></span><div class="hp"><i></i></div></div>
       <button class="hud-btn" id="btn-pause" aria-label="Pause">II</button>
     </div>
     <div class="banner" id="banner"></div>
@@ -120,11 +136,17 @@
         <div class="fuel"><i id="fuel-fill"></i><span>Carburant</span></div>
         <button class="hud-btn round" id="mv-r" aria-label="Avancer">▶</button>
       </div>
-      <div class="weapons" id="weapons"></div>
+      <button class="wp-btn" id="wp-btn"><img id="wp-img" alt=""><span><b id="wp-name"></b><small id="wp-ammo"></small></span></button>
       <button class="fire" id="btn-fire">Tirer</button>
     </div>
   </div>
 
+  <div class="overlay" id="picker" hidden>
+    <div class="card pickcard">
+      <h3>Choisis ton arme</h3>
+      <div class="wgrid" id="wgrid"></div>
+    </div>
+  </div>
   <div class="overlay" id="pause" hidden>
     <div class="card">
       <h2>Pause</h2>

@@ -1,8 +1,8 @@
 // Scène de combat : équipes de jouets, terrain destructible, physique des projectiles, tours de jeu, IA et jeu en ligne.
 /* global Phaser */
-import { W, H, WORLDS, weaponById, toyById } from './data.js?v=11';
-import * as Art from './art.js?v=11';
-import { sfx } from './sfx.js?v=11';
+import { W, H, WORLDS, weaponById, toyById } from './data.js?v=12';
+import * as Art from './art.js?v=12';
+import { sfx } from './sfx.js?v=12';
 
 const G = 900, DT = 1 / 120, GAP = 64, CHUNK = 1024;
 let VMAX = 1050;      // vitesse de tir maximale, plus grande sur les grandes cartes
@@ -259,7 +259,7 @@ export class BattleScene extends Phaser.Scene {
     VMAX = world.vmax || 1050;
     this.add.image(0, 0, 'bg-' + world.id).setOrigin(0).setDisplaySize(ww, wh);
     this.terrain = new Terrain(this, world.id, ww, wh);
-    this.big = ww > W; this.mapZoom = Math.min(W / ww, H / wh); this.view = this.big ? 'map' : 'follow';
+    this.big = ww > 2000; this.mapZoom = Math.min(this.scale.width / ww, H / wh); this.view = this.big ? 'map' : 'follow';
     this.camPos = { x: ww / 2, y: wh / 2 }; this.focus = null;
     this.followZoom = this.big ? 0.8 : 1;
     this.cameras.main.setZoom(this.big ? this.mapZoom : 1).centerOn(ww / 2, wh / 2);
@@ -957,7 +957,8 @@ export class BattleScene extends Phaser.Scene {
 
   toggleView() { if (this.big && this.state !== 'place') { this.view = this.view === 'map' ? 'follow' : 'map'; sfx.click(); } }
   updateCamera() {
-    if (!this.big) return;
+    if (!this.big) { this.cameras.main.centerOn(this.ww / 2, this.wh / 2); return; }
+    this.mapZoom = Math.min(this.scale.width / this.ww, H / this.wh);
     const cam = this.cameras.main, want = this.view === 'map' ? this.mapZoom : this.followZoom;
     cam.setZoom(Math.abs(cam.zoom - want) < 0.002 ? want : cam.zoom + (want - cam.zoom) * 0.14);
     let tx = this.camPos.x, ty = this.camPos.y;
@@ -971,7 +972,7 @@ export class BattleScene extends Phaser.Scene {
       if (u && (this.state === 'aim' || this.state === 'flying' || this.state === 'resolve')) { tx = u.x; ty = u.y - 130; }
     }
     if (!this.dragging) { this.camPos.x += (tx - this.camPos.x) * 0.11; this.camPos.y += (ty - this.camPos.y) * 0.11; }
-    const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
+    const hw = this.scale.width / 2 / cam.zoom, hh = H / 2 / cam.zoom;
     const cx = hw * 2 >= this.ww ? this.ww / 2 : Phaser.Math.Clamp(this.camPos.x, hw, this.ww - hw);
     const cy = hh * 2 >= this.wh ? this.wh / 2 : Phaser.Math.Clamp(this.camPos.y, hh, this.wh - hh);
     cam.centerOn(cx, cy);

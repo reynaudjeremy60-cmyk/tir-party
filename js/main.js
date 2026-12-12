@@ -1,10 +1,10 @@
 // Menus, équipe, boutique, HUD et lancement des parties.
 /* global Phaser */
-import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=11';
-import { BattleScene } from './battle.js?v=11';
-import { toyUrl, projUrl } from './art.js?v=11';
-import { sfx } from './sfx.js?v=11';
-import { joinRoom, newCode } from './net.js?v=11';
+import { W, H, WEAPONS, UPGRADES, COLORS, TOYS, TEAM_SIZE, WORLDS, WORLD_ORDER, MAP_ORDER, AI_NAMES, save, loadSave, persist, playerStats, worldUnlocked, stageUnlocked, weaponById, toyById } from './data.js?v=12';
+import { BattleScene } from './battle.js?v=12';
+import { toyUrl, projUrl } from './art.js?v=12';
+import { sfx } from './sfx.js?v=12';
+import { joinRoom, newCode } from './net.js?v=12';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -141,6 +141,29 @@ function renderGarage() {
   });
 }
 
+/* ---------- Plein écran ---------- */
+// Le jeu occupe toute la largeur de l'écran : la zone visible s'élargit sur les téléphones allongés.
+const gameWidth = () => Math.max(960, Math.min(1800, Math.round(H * window.innerWidth / Math.max(1, window.innerHeight))));
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const canFs = () => { const r = document.documentElement; return !!(r.requestFullscreen || r.webkitRequestFullscreen); };
+const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || window.navigator.standalone === true;
+function goFullscreen() {
+  const r = document.documentElement, req = r.requestFullscreen || r.webkitRequestFullscreen;
+  if (!req || fsEl() || standalone()) return;
+  try {
+    const p = req.call(r, { navigationUI: 'hide' });
+    if (p && p.then) p.then(() => { const o = window.screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); }).catch(() => {});
+  } catch (e) { /* refusé par le navigateur */ }
+}
+function refreshFs() { $('#btn-full').hidden = !canFs() || !!fsEl() || standalone(); }
+$('#btn-full').onclick = () => { sfx.click(); goFullscreen(); };
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, refreshFs));
+addEventListener('resize', () => { if (game && !$('#stage').hidden) game.scale.setGameSize(gameWidth(), H); });
+refreshFs();
+// iPhone : Safari n'autorise pas le plein écran, sauf si le jeu est lancé depuis l'écran d'accueil
+if (/iPhone|iPod/.test(navigator.userAgent) && !standalone() && !save.iosTip) $('#ios-tip').hidden = false;
+$('#ios-ok').onclick = () => { $('#ios-tip').hidden = true; save.iosTip = true; persist(); };
+
 /* ---------- Lancement d'une partie ---------- */
 let game = null, scene = null, match = null;
 const squad = (ids, hp) => ids.map(id => ({ id, hp: Math.round(hp * toyById(id).hp) }));
@@ -167,21 +190,18 @@ function launch(m) {
   sfx.click();
   match = m;
   $('#menus').hidden = true; $('#stage').hidden = false; $('#result').hidden = true; $('#pause').hidden = true; $('#picker').hidden = true;
-  const root = document.documentElement;
-  if (matchMedia('(pointer: coarse)').matches && root.requestFullscreen && !document.fullscreenElement) {
-    root.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
-  }
+  if (matchMedia('(pointer: coarse)').matches) goFullscreen();
   const cfg = { world: m.world, teams: m.teams, onHud: updateHud, onEnd: endMatch, seed: m.seed, net: m.net, allWeapons: ALL, onCheer: showCheer };
   const begin = () => {
     if (!game) {
       game = new Phaser.Game({
-        type: Phaser.AUTO, parent: 'game', width: W, height: H, backgroundColor: '#171C3A',
+        type: Phaser.AUTO, parent: 'game', width: gameWidth(), height: H, backgroundColor: '#171C3A',
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
         input: { activePointers: 2 }, render: { antialias: true }, scene: []
       });
       game.scene.add('battle', BattleScene, true, cfg);
     } else {
-      game.scale.refresh();
+      game.scale.setGameSize(gameWidth(), H); game.scale.refresh();
       game.scene.stop('battle'); game.scene.start('battle', cfg);
     }
     scene = () => game.scene.getScene('battle');

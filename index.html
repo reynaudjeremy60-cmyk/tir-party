@@ -3,17 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#3558C0">
+<meta name="theme-color" content="#171C3A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Tir Party</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tir Party">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 
 <div id="rotate"><div class="rotate-box"><div class="rotate-phone"></div><p>Tourne ton téléphone pour jouer</p></div></div>
+
+<div id="ios-tip" hidden><p><b>Pour jouer en plein écran sur iPhone</b>Touche le bouton Partager de Safari, puis « Sur l’écran d’accueil ». Lance ensuite le jeu depuis la nouvelle icône.</p><button class="btn" id="ios-ok">Compris</button></div>
 
 <main id="menus">
   <header class="topbar">
@@ -21,7 +26,8 @@
     <span class="spacer"></span>
     <span class="chip coins" aria-label="Pièces"><i class="coin"></i><b id="coins">0</b></span>
     <button class="chip" id="btn-sound" aria-pressed="true">Son activé</button>
-    <span class="ver" id="ver">version 11</span>
+    <button class="chip" id="btn-full" hidden>Plein écran</button>
+    <span class="ver" id="ver">version 12</span>
   </header>
 
   <section class="screen" id="s-home">
@@ -179,6 +185,6 @@
 </div>
 
 <script src="vendor/phaser.min.js"></script>
-<script type="module" src="js/main.js?v=11"></script>
+<script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>
